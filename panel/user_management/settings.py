@@ -239,7 +239,20 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # If you want to enforce HTTPS in your Django application
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-VERSION = get_db_password('etc/version')
+def _read_version():
+    # Installed: <panel>/VERSION (written by uberpanel-update / installer).
+    # Git checkout: repo-root VERSION. Legacy upstream installs: etc/version.
+    for candidate in (BASE_DIR / 'VERSION', BASE_DIR.parent / 'VERSION', BASE_DIR / 'etc' / 'version'):
+        try:
+            value = candidate.read_text().strip()
+            if value:
+                return value
+        except OSError:
+            continue
+    return '0.0.0'
+
+
+VERSION = _read_version()
 MY_OS_NAME = get_db_password('etc/osName')
 MY_OS_VERSION = get_db_password('etc/osVersion')
 

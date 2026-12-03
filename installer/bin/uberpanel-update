@@ -1,0 +1,466 @@
+#!/usr/bin/python3 -I
+"""uberpanel-update — check for and install signed Uberpanel releases.
+
+Releases are GitHub Releases of the public repo (default
+administrakt0r/uberpanel). Every release carries three assets:
+
+    uberpanel-<version>.tar.gz   git archive of the tagged tree
+    SHA256SUMS                   sha256 of the tarball
+    SHA256SUMS.sig               `ssh-keygen -Y sign -n uberpanel-release`
+
+Nothing is applied unless SHA256SUMS.sig verifies against
+/etc/uberpanel/allowed_signers and the tarball matches SHA256SUMS.
+A failed update (bad health check after restart) is rolled back.
+
+Usage:
+    uberpanel-update check [--quiet]     look for a newer release
+    uberpanel-update install [VERSION] [--force]
+    uberpanel-update auto                check, then install if AUTO_UPDATE=1
+                                         and the new release has the same major
+    uberpanel-update rollback            restore the most recent backup
+    uberpanel-update version             print the installed version
+
+Config: /etc/uberpanel/update.conf (KEY=VALUE lines)
+    REPO=administrakt0r/uberpanel
+    CHANNEL=stable          # or "prerelease" to also get -alpha/-beta/-rc
+    AUTO_UPDATE=0           # 1 = timer installs same-major updates itself
+Test overrides (env): UBERPANEL_API_URL, UBERPANEL_RELEASE_URL
+"""
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shutil
+import ssl
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+CONF_FILE = "/etc/uberpanel/update.conf"
+SIGNERS = "/etc/uberpanel/allowed_signers"
+SIG_NAMESPACE = "uberpanel-release"
+SIG_IDENTITY = "release@uberpanel"
+STATE = "/var/lib/uberpanel"
+VENV = "/usr/local/uberpanel/venv"
+LOG_FILE = "/var/log/uberpanel/update.log"
+LOCK_FILE = "/run/uberpanel-update.lock"
+KEEP_BACKUPS = 3
+USER_AGENT = "uberpanel-update"
+
+# Paths inside the panel dir that hold server state and are never replaced.
+RUNTIME_EXCLUDES = [
+    "/etc/", "/media/", "/modules/", "/db.sqlite3", "/cert.pem", "/key.pem",
+    "__pycache__/",
+]
+# Shipped files inside etc/ that are always refreshed from the release.
+ETC_SHIPPED = ["html/", "install_node_versions.sh", "restart_node_app.sh", "plugins.json"]
+# Shipped files inside etc/ that are only created when missing (edited at runtime).
+ETC_SEED = ["conf.ini", "logs/", "plugins/"]
+
+SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$")
+
+
+class UpdateError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- helpers
+def log(msg):
+    line = time.strftime("%Y-%m-%d %H:%M:%S ") + msg
+    print(msg, flush=True)
+    try:
+        os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
+        with open(LOG_FILE, "a") as fh:
+            fh.write(line + "\n")
+    except OSError:
+        pass
+
+
+def run(cmd, **kw):
+    log("+ " + " ".join(cmd))
+    res = subprocess.run(cmd, text=True, capture_output=True, **kw)
+    out = (res.stdout or "") + (res.stderr or "")
+    if out.strip():
+        for ln in out.strip().splitlines()[-40:]:
+            log("  " + ln)
+    if res.returncode != 0:
+        raise UpdateError(f"command failed ({res.returncode}): {' '.join(cmd)}")
+    return res
+
+
+def read_conf():
+    conf = {"REPO": "administrakt0r/uberpanel", "CHANNEL": "stable", "AUTO_UPDATE": "0"}
+    try:
+        with open(CONF_FILE) as fh:
+            for ln in fh:
+                ln = ln.strip()
+                if ln and not ln.startswith("#") and "=" in ln:
+                    k, v = ln.split("=", 1)
+                    conf[k.strip()] = v.strip().strip('"')
+    except FileNotFoundError:
+        pass
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", conf["REPO"]):
+        raise UpdateError("invalid REPO in " + CONF_FILE)
+    return conf
+
+
+def panel_dir():
+    try:
+        with open("/etc/olspanel/base_dir") as fh:
+            d = fh.read().strip()
+            if d:
+                return d
+    except FileNotFoundError:
+        pass
+    return "/usr/local/olspanel/mypanel"
+
+
+def installed_version():
+    for p in ("VERSION", "etc/version"):
+        try:
+            with open(os.path.join(panel_dir(), p)) as fh:
+                v = fh.read().strip()
+                if v:
+                    return v
+        except FileNotFoundError:
+            continue
+    return "0.0.0"
+
+
+def parse(v):
+    m = SEMVER.match(v.lstrip("v"))
+    if not m:
+        raise UpdateError(f"not a semantic version: {v!r}")
+    major, minor, patch, pre = m.groups()
+    # a release sorts after any of its prereleases
+    pre_key = (1,) if pre is None else (0,) + tuple(
+        (0, int(p), "") if p.isdigit() else (1, 0, p) for p in pre.split(".")
+    )
+    return (int(major), int(minor), int(patch)) + (pre_key,)
+
+
+def http_get(url, accept=None):
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    if accept:
+        req.add_header("Accept", accept)
+    with urllib.request.urlopen(req, timeout=60, context=ssl.create_default_context()) as r:
+        return r.read()
+
+
+def download(url, dest):
+    log(f"downloading {url}")
+    data = http_get(url)
+    with open(dest, "wb") as fh:
+        fh.write(data)
+
+
+# ---------------------------------------------------------------- releases
+def latest_release(conf):
+    api = os.environ.get("UBERPANEL_API_URL", "https://api.github.com")
+    url = f"{api}/repos/{conf['REPO']}/releases?per_page=20"
+    releases = json.loads(http_get(url, "application/vnd.github+json"))
+    allow_pre = conf["CHANNEL"] == "prerelease"
+    best = None
+    for rel in releases:
+        if rel.get("draft"):
+            continue
+        if rel.get("prerelease") and not allow_pre:
+            continue
+        tag = rel.get("tag_name", "")
+        try:
+            key = parse(tag)
+        except UpdateError:
+            continue
+        if best is None or key > best[0]:
+            best = (key, tag.lstrip("v"))
+    return best[1] if best else None
+
+
+def asset_url(conf, version, name):
+    base = os.environ.get("UBERPANEL_RELEASE_URL",
+                          f"https://github.com/{conf['REPO']}/releases/download")
+    return f"{base}/v{version}/{name}"
+
+
+def fetch_and_verify(conf, version, workdir):
+    tarname = f"uberpanel-{version}.tar.gz"
+    paths = {}
+    for name in (tarname, "SHA256SUMS", "SHA256SUMS.sig"):
+        paths[name] = os.path.join(workdir, name)
+        download(asset_url(conf, version, name), paths[name])
+
+    if not os.path.isfile(SIGNERS):
+        raise UpdateError(f"missing {SIGNERS}; cannot verify release signature")
+    with open(paths["SHA256SUMS"], "rb") as fh:
+        res = subprocess.run(
+            ["ssh-keygen", "-Y", "verify", "-f", SIGNERS, "-I", SIG_IDENTITY,
+             "-n", SIG_NAMESPACE, "-s", paths["SHA256SUMS.sig"]],
+            stdin=fh, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise UpdateError("signature verification FAILED: " + (res.stderr or res.stdout).strip())
+    log("signature OK: " + res.stdout.strip())
+
+    expected = None
+    with open(paths["SHA256SUMS"]) as fh:
+        for ln in fh:
+            parts = ln.split()
+            if len(parts) == 2 and parts[1].lstrip("*") == tarname:
+                expected = parts[0].lower()
+    if not expected:
+        raise UpdateError(f"{tarname} not listed in SHA256SUMS")
+    h = hashlib.sha256()
+    with open(paths[tarname], "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    if h.hexdigest() != expected:
+        raise UpdateError("checksum mismatch for " + tarname)
+    log("checksum OK")
+    return paths[tarname]
+
+
+def safe_extract(tarpath, dest, top):
+    with tarfile.open(tarpath, "r:gz") as tf:
+        members = tf.getmembers()
+        for m in members:
+            name = m.name
+            if name.startswith("/") or ".." in name.split("/"):
+                raise UpdateError(f"unsafe path in archive: {name}")
+            if not (name == top or name.startswith(top + "/")) and name != "pax_global_header":
+                raise UpdateError(f"unexpected path in archive: {name}")
+            if m.isdev() or m.isfifo():
+                raise UpdateError(f"device entry in archive: {name}")
+            if m.issym() or m.islnk():
+                target = os.path.normpath(os.path.join(os.path.dirname(name), m.linkname))
+                if m.linkname.startswith("/") or not target.startswith(top):
+                    raise UpdateError(f"link escapes archive: {name} -> {m.linkname}")
+            m.uid = m.gid = 0
+            m.uname = m.gname = "root"
+        tf.extractall(dest, members=[m for m in members if m.name != "pax_global_header"])
+    return os.path.join(dest, top)
+
+
+# ---------------------------------------------------------------- apply
+def rsync_panel(src_panel, dst):
+    cmd = ["rsync", "-a", "--delete", "--chown=root:root"]
+    for ex in RUNTIME_EXCLUDES:
+        cmd += ["--exclude", ex]
+    run(cmd + [src_panel.rstrip("/") + "/", dst.rstrip("/") + "/"])
+    etc_src, etc_dst = os.path.join(src_panel, "etc"), os.path.join(dst, "etc")
+    os.makedirs(etc_dst, exist_ok=True)
+    for item in ETC_SHIPPED:
+        s = os.path.join(etc_src, item)
+        if os.path.exists(s.rstrip("/")):
+            run(["rsync", "-a", s, os.path.join(etc_dst, item)])
+    for item in ETC_SEED:
+        s = os.path.join(etc_src, item)
+        if os.path.exists(s.rstrip("/")):
+            run(["rsync", "-a", "--ignore-existing", s, os.path.join(etc_dst, item)])
+    # shipped static assets: add/refresh, but never delete uploaded files
+    run(["rsync", "-a", os.path.join(src_panel, "media") + "/", os.path.join(dst, "media") + "/"])
+
+
+def install_system_files(root):
+    """Refresh the updater itself, systemd units and signer keys from the release."""
+    shutil.copy2(os.path.join(root, "installer/bin/uberpanel-update"), "/usr/local/sbin/uberpanel-update.new")
+    os.chmod("/usr/local/sbin/uberpanel-update.new", 0o755)
+    os.replace("/usr/local/sbin/uberpanel-update.new", "/usr/local/sbin/uberpanel-update")
+    os.makedirs("/etc/uberpanel", exist_ok=True)
+    shutil.copy2(os.path.join(root, "installer/keys/allowed_signers"), SIGNERS)
+    unit_dir = os.path.join(root, "installer/systemd")
+    for unit in sorted(os.listdir(unit_dir)):
+        if unit.endswith((".service", ".timer")):
+            shutil.copy2(os.path.join(unit_dir, unit), os.path.join("/etc/systemd/system", unit))
+    run(["systemctl", "daemon-reload"])
+    run(["systemctl", "enable", "--now", "uberpanel-update.timer"])
+
+
+def run_upgrade_hooks(root):
+    hooks_dir = os.path.join(root, "installer/upgrade.d")
+    done_file = os.path.join(STATE, "upgrade.d.done")
+    done = set()
+    if os.path.isfile(done_file):
+        with open(done_file) as fh:
+            done = {ln.strip() for ln in fh if ln.strip()}
+    if not os.path.isdir(hooks_dir):
+        return
+    for hook in sorted(os.listdir(hooks_dir)):
+        if not hook.endswith(".sh") or hook in done:
+            continue
+        run(["bash", os.path.join(hooks_dir, hook)],
+            env=dict(os.environ, PANEL_DIR=panel_dir(), RELEASE_ROOT=root))
+        with open(done_file, "a") as fh:
+            fh.write(hook + "\n")
+
+
+def panel_port():
+    try:
+        with open("/etc/olspanel/port") as fh:
+            return int(fh.read().strip())
+    except (OSError, ValueError):
+        return 4179
+
+
+def health_check(timeout=90):
+    url = f"https://127.0.0.1:{panel_port()}/login/"
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE  # local self-signed listener
+    deadline = time.time() + timeout
+    last = None
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=10, context=ctx) as r:
+                if r.status == 200:
+                    log("health check OK")
+                    return
+                last = f"HTTP {r.status}"
+        except Exception as e:  # noqa: BLE001 - any failure means "not up yet"
+            last = str(e)
+        time.sleep(3)
+    raise UpdateError(f"panel did not come back healthy: {last}")
+
+
+def backup(pdir, version):
+    bdir = os.path.join(STATE, "backups")
+    os.makedirs(bdir, mode=0o700, exist_ok=True)
+    path = os.path.join(bdir, f"panel-{version}-{time.strftime('%Y%m%d%H%M%S')}.tar.gz")
+    run(["tar", "--exclude=__pycache__", "-czf", path, "-C", pdir, "."])
+    olds = sorted(f for f in os.listdir(bdir) if f.startswith("panel-"))
+    for old in olds[:-KEEP_BACKUPS]:
+        os.remove(os.path.join(bdir, old))
+    return path
+
+
+def restore(path, pdir):
+    log(f"restoring {path}")
+    with tempfile.TemporaryDirectory(dir=STATE) as tmp:
+        run(["tar", "-xzf", path, "-C", tmp])
+        run(["rsync", "-a", "--delete", "--exclude", "__pycache__/", tmp + "/", pdir + "/"])
+    req = os.path.join(pdir, "requirements.txt")
+    if os.path.isfile(req):
+        run([f"{VENV}/bin/pip", "install", "-q", "--disable-pip-version-check", "-r", req])
+    run(["systemctl", "restart", "cp"])
+
+
+def manage(pdir, *args):
+    run([f"{VENV}/bin/python", os.path.join(pdir, "manage.py"), *args], cwd=pdir)
+
+
+def do_install(conf, version=None, force=False):
+    current = installed_version()
+    if version is None:
+        version = latest_release(conf)
+        if version is None:
+            raise UpdateError("no release found")
+    version = version.lstrip("v")
+    if parse(version) <= parse(current) and not force:
+        log(f"already at {current}; {version} is not newer (use --force to reinstall/downgrade)")
+        return False
+
+    pdir = panel_dir()
+    os.makedirs(STATE, mode=0o700, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="update-", dir=STATE) as work:
+        tarpath = fetch_and_verify(conf, version, work)
+        root = safe_extract(tarpath, work, f"uberpanel-{version}")
+        with open(os.path.join(root, "VERSION")) as fh:
+            shipped = fh.read().strip()
+        if shipped != version:
+            raise UpdateError(f"tarball VERSION {shipped!r} does not match release {version!r}")
+
+        log(f"updating {current} -> {version}")
+        bpath = backup(pdir, current)
+        try:
+            rsync_panel(os.path.join(root, "panel"), pdir)
+            shutil.copy2(os.path.join(root, "VERSION"), os.path.join(pdir, "VERSION"))
+            run([f"{VENV}/bin/pip", "install", "-q", "--disable-pip-version-check",
+                 "-r", os.path.join(pdir, "requirements.txt")])
+            run(["bash", os.path.join(root, "installer/sql/database_update.sh")])
+            manage(pdir, "migrate", "--noinput")
+            run_upgrade_hooks(root)
+            install_system_files(root)
+            run(["systemctl", "restart", "cp"])
+            health_check()
+        except Exception as e:
+            log(f"update failed: {e}; rolling back to {current}")
+            restore(bpath, pdir)
+            raise
+    update_flag = os.path.join(pdir, "etc", "update")
+    if os.path.exists(update_flag):
+        os.remove(update_flag)
+    log(f"updated to {version}")
+    return True
+
+
+def do_check(conf, quiet=False):
+    current = installed_version()
+    latest = latest_release(conf)
+    flag = os.path.join(panel_dir(), "etc", "update")
+    newer = latest is not None and parse(latest) > parse(current)
+    if newer:
+        with open(flag, "w") as fh:
+            fh.write(latest + "\n")
+    elif os.path.exists(flag):
+        os.remove(flag)
+    if quiet:
+        print(latest or current)
+    else:
+        print(f"installed {current}, latest {latest or 'none'}"
+              + (" — update available" if newer else " — up to date"))
+    return latest, newer
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return 0
+    cmd, args = argv[0], argv[1:]
+    if cmd == "version":
+        print(installed_version())
+        return 0
+    if os.geteuid() != 0:
+        print("must run as root", file=sys.stderr)
+        return 1
+    conf = read_conf()
+    os.makedirs(os.path.dirname(LOCK_FILE), exist_ok=True)
+    with open(LOCK_FILE, "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("another uberpanel-update is running", file=sys.stderr)
+            return 75
+        try:
+            if cmd == "check":
+                do_check(conf, quiet="--quiet" in args)
+            elif cmd == "install":
+                pos = [a for a in args if not a.startswith("--")]
+                do_install(conf, pos[0] if pos else None, force="--force" in args)
+            elif cmd == "auto":
+                latest, newer = do_check(conf)
+                if newer and conf.get("AUTO_UPDATE") == "1":
+                    if parse(latest)[0] == parse(installed_version())[0]:
+                        do_install(conf, latest)
+                    else:
+                        log(f"{latest} is a new major version; install it manually")
+            elif cmd == "rollback":
+                bdir = os.path.join(STATE, "backups")
+                backups = sorted(os.listdir(bdir)) if os.path.isdir(bdir) else []
+                if not backups:
+                    raise UpdateError("no backups")
+                restore(os.path.join(bdir, backups[-1]), panel_dir())
+                health_check()
+            else:
+                print(__doc__)
+                return 2
+        except (UpdateError, OSError, urllib.error.URLError) as e:
+            log(f"ERROR: {e}")
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

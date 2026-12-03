@@ -154,13 +154,10 @@ def update_check(request):
 def install_update(request):
     
     try:
-        install_panel_update()
-        restart_openlitespeed()
-
-        # Return success response
+        message = install_panel_update()
         response_data = {
-            "status": "success",
-            "message": f"Service updated successfully with ."
+            "status": "error" if message.startswith("Error") else "success",
+            "message": message,
         }
         return JsonResponse(response_data, status=200)
 
@@ -2519,6 +2516,10 @@ def panel_settings(request):
                 }
             )
 
+        try:
+            set_auto_update(auto_update_value == '1')
+        except OSError as e:
+            messages.error(request, f'Could not update /etc/uberpanel/update.conf: {e}')
         messages.success(request, 'Settings updated successfully.')
         return redirect('settings')
 

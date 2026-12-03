@@ -1410,43 +1410,46 @@ def save_ssl_files(domain, crt, cabundle, privkey):
     
    
     
+UPDATER_BIN = "/usr/local/sbin/uberpanel-update"
+UPDATE_CONF = "/etc/uberpanel/update.conf"
+
+
 def check_for_update():
-    
+    """Ask uberpanel-update for the newest signed release on GitHub.
+    It writes <panel>/etc/update when a newer version exists."""
+    if not os.path.isfile(UPDATER_BIN):
+        print("uberpanel-update is not installed")
+        return None
     try:
-        version_url = "https://olspanel.com/version.txt"
+        res = subprocess.run([UPDATER_BIN, "check", "--quiet"], capture_output=True, text=True, timeout=90)
+        if res.returncode != 0:
+            print(f"Update check failed: {res.stdout}{res.stderr}")
+            return None
+        return res.stdout.strip() or None
+    except Exception as e:
+        print(f"Update check failed: {e}")
+        return None
 
-        os_name = getattr(settings, "MY_OS_NAME", "linux")
-        os_version = getattr(settings, "MY_OS_VERSION", "0")
-        panel_version = getattr(settings, "VERSION", "0")
 
-        data = {
-            "osname": os_name,
-            "osversion": os_version,
-            "panel": panel_version
-        }
-
-        response = requests.post(version_url, data=data, timeout=10)
-        response.raise_for_status()
-        latest_version = response.text.strip()
-
-        current_version = getattr(settings, "VERSION", "0.0.0")
-        django_root = settings.BASE_DIR
-        update_file_path = os.path.join(django_root, 'etc', 'update')
-
-        if current_version == latest_version:
-            print(f"✅ The project is up to date (Version: {current_version})")
-            if os.path.exists(update_file_path):
-                os.remove(update_file_path)
-                print("🗑️ Removed outdated update file.")
-        else:
-            print(f"⚠️ Update available! Current: {current_version}, Latest: {latest_version}")
-            os.makedirs(os.path.dirname(update_file_path), exist_ok=True)
-            with open(update_file_path, "w") as update_file:
-                update_file.write(f"{latest_version}\n")
-            print(f"📂 Update file created at: {update_file_path}")
-
-    except requests.RequestException as e:
-        print(f"❌ Error fetching version info: {e}")  
+def set_auto_update(enabled):
+    """Mirror the panel's auto_update setting into the updater config."""
+    lines, found = [], False
+    try:
+        with open(UPDATE_CONF) as fh:
+            for ln in fh:
+                if ln.strip().startswith("AUTO_UPDATE="):
+                    lines.append(f"AUTO_UPDATE={1 if enabled else 0}\n"); found = True
+                else:
+                    lines.append(ln)
+    except FileNotFoundError:
+        pass
+    if not found:
+        lines.append(f"AUTO_UPDATE={1 if enabled else 0}\n")
+    os.makedirs(os.path.dirname(UPDATE_CONF), exist_ok=True)
+    tmp = UPDATE_CONF + ".tmp"
+    with open(tmp, "w") as fh:
+        fh.writelines(lines)
+    os.replace(tmp, UPDATE_CONF)
 
 
 def get_plugin_headers(plugin_name):
@@ -1628,10 +1631,12 @@ def get_custom_cookies(request, prefix="CUSTOMCOOK_"):
     
     
 def version_tuple(v):
+    """Semver-aware sort key: 1.2.0-rc.1 < 1.2.0 < 1.2.1."""
     try:
-        return tuple(map(int, v.strip().split(".")))
+        core, _, pre = v.strip().lstrip("v").partition("-")
+        return tuple(map(int, core.split("."))) + ((0, pre) if pre else (1, ""),)
     except Exception:
-        return (1, 0, 0)
+        return (0, 0, 0, (0, ""))
 
 
 def get_cgi_php_versions():

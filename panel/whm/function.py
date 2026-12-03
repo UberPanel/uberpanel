@@ -61,56 +61,20 @@ def change_hostname(old_hostname, new_hostname):
         print(f"An error occurred: {e}")
         
 def install_panel_update():
-    """Runs upgrade.sh from the web, then downloads and extracts the update file to /usr/local/lsws/Example/html/"""
-    
-    upgrade_script_url = "https://olspanel.com/upgrade.sh"
-    update_url = "https://olspanel.com/panel_setup.zip"
-    download_path = f"{settings.BASE_DIR.parent}/panel_setup.zip"
-    extract_path = settings.BASE_DIR.parent
-    upgrade_script_path = f"{settings.BASE_DIR.parent}/upgrade.sh"
+    """Start uberpanel-update in its own transient systemd unit so it survives
+    the cp restart it performs. Progress: /var/log/uberpanel/update.log"""
+    updater = "/usr/local/sbin/uberpanel-update"
+    if not os.path.isfile(updater):
+        return "Error: uberpanel-update is not installed."
+    subprocess.run(["systemctl", "reset-failed", "uberpanel-update-now"], capture_output=True)
+    res = subprocess.run(
+        ["systemd-run", "--unit=uberpanel-update-now", "--collect", "--quiet", updater, "install"],
+        capture_output=True, text=True)
+    if res.returncode != 0:
+        return f"Error: could not start update: {res.stderr.strip()}"
+    return "Update started. The panel restarts when it finishes; see /var/log/uberpanel/update.log."
 
-    try:
-        print("Step 1: Downloading upgrade.sh...")
-        subprocess.run(f"wget -O {upgrade_script_path} {upgrade_script_url}", shell=True, check=True)
 
-        print("Step 2: Removing Windows-style line endings from upgrade.sh...")
-        subprocess.run(f"sed -i 's/\\r$//' {upgrade_script_path}", shell=True, check=True)
-
-        print("Step 3: Running upgrade.sh...")
-        subprocess.run(f"chmod +x {upgrade_script_path} && bash {upgrade_script_path}", shell=True)
-
-        print("Step 4: Downloading update file...")
-        cache_buster = int(time.time())
-        #subprocess.run(f"wget -O {download_path} '{update_url}?{cache_buster}'", shell=True, check=True)
-
-        if not os.path.isfile(download_path):
-            print("Error: Downloaded file not found, the download may have failed.")
-            return "Error: Downloaded file not found, the download may have failed."
-
-        print("Step 5: Extracting update file...")
-        #subprocess.run(f"sudo unzip -o {download_path} -d {extract_path}", shell=True, check=True)
-
-        print("Step 6: Cleaning up...")
-        os.remove(download_path)
-        os.remove(upgrade_script_path)
-        restart_cp()
-
-        print("Update installation complete!")
-        return "Update has been successfully installed."
-
-    except subprocess.CalledProcessError as e:
-        print(f"Error during update process: {e}")
-        return f"Update failed: {e}"
-        
-        
-
-    except subprocess.CalledProcessError as e:
-        logger.error(f"An error occurred during the update installation: {e}")
-        return f"An error occurred during the update installation: {e}"
-    except Exception as e:
-        logger.error(f"Unexpected error: {e}")
-        return f"Unexpected error: {e}"
-        
 def install_softaculous_now():
     """Runs upgrade.sh from the web, then downloads and extracts the update file to /usr/local/lsws/Example/html/"""
     
