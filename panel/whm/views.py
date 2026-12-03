@@ -2950,7 +2950,7 @@ def install_postgresql(request):
                 if not os.path.exists(common_user_password_file):
                     # Optional: replace with your own generate_password() helper
                     common_user_password = generate_password()
-                    with open(common_user_password_file, 'w') as f:
+                    with open(common_user_password_file, 'w', opener=lambda path, flags: os.open(path, flags, 0o600)) as f:
                         f.write(common_user_password)
                 else:
                     with open(common_user_password_file, 'r') as f:
@@ -2958,6 +2958,7 @@ def install_postgresql(request):
                     
            
 
+                os.chmod(common_user_password_file, 0o600)
                 admin_user = "postgres"
                 admin_pass = common_user_password
 
@@ -2976,7 +2977,7 @@ def install_postgresql(request):
                 process.wait()
 
                 if process.returncode == 0:
-                    yield f"\n✅ Installation completed successfully Mongodb.\n"
+                    yield f"\n✅ PostgreSQL installation completed successfully.\n"
                 else:
                     yield f"\n❌ Installation failed. Exit code: {process.returncode}\n"
 

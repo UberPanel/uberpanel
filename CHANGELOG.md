@@ -5,6 +5,12 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Fixed
+- PostgreSQL add-on honors the requested admin role, rejects missing passwords,
+  provisions with quoted SQL, preserves local peer access for maintenance, and
+  restricts TCP listeners to localhost. The panel stores its password with mode 600.
+- Restore phpPgAdmin password-form login; upgrade hook 0004 repairs installed copies.
+
 - No code path downloads from olspanel.com any more (`scripts/check.sh` now fails on it).
   PostgreSQL/MongoDB add-ons use Debian's php-pgsql/php-mongodb and shipped module zips;
   ImunifyAV runs CloudLinux's official deploy script; admin menu links point to UberPanel.
