@@ -94,6 +94,7 @@ if os.path.isdir(MODULES_DIR):
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'user_management.csp.LocalAssetsPolicy',
     'django.contrib.sessions.middleware.SessionMiddleware', 
     'whm.middleware.admin_dual_session.SeparateAdminSessionMiddleware',    
     'django.middleware.common.CommonMiddleware',

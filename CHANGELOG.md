@@ -38,6 +38,10 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - olsapp, phpMyAdmin and Roundcube glue vendored in `installer/3rdparty/`.
 
 ### Changed
+- Serve pinned frontend libraries, fonts and icons locally with their licenses and
+  checksum manifests; reject remote template/CSS asset loads in static checks.
+- Add a same-origin Content Security Policy. Legacy inline scripts/styles and local
+  data images remain supported; external resource origins are blocked.
 - Public IP lookup uses the installer-detected address, then the project's own endpoint
   instead of ifconfig.me.
 - Mail configs use the server's own hostname (upstream shipped the author's hostname).

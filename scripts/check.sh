@@ -11,12 +11,15 @@ echo "== shell syntax"
 while IFS= read -r -d '' f; do
   bash -n "$f" || { echo "syntax error: $f"; fail=1; }
   if grep -q $'\r' "$f"; then echo "CRLF line endings: $f"; fail=1; fi
-done < <(find install.sh installer scripts -path installer/3rdparty -prune -o -type f \( -name '*.sh' -o -path '*/upgrade.d/*' ! -name '*.md' -o -path 'installer/bin/*' ! -name 'uberpanel-update' ! -name 'uberpanel-telemetry' \) -print0)
+done < <(find install.sh installer scripts panel/scripts -path installer/3rdparty -prune -o -type f \( -name '*.sh' -o -path '*/upgrade.d/*' ! -name '*.md' -o -path 'installer/bin/*' ! -name 'uberpanel-update' ! -name 'uberpanel-telemetry' \) -print0)
 
 if command -v shellcheck >/dev/null; then
   echo "== shellcheck (errors only)"
-  find install.sh installer scripts -path installer/3rdparty -prune -o -type f -name '*.sh' -print0 | xargs -0 -r shellcheck -S error || fail=1
+  find install.sh installer scripts panel/scripts -path installer/3rdparty -prune -o -type f -name '*.sh' -print0 | xargs -0 -r shellcheck -S error || fail=1
 fi
+
+echo "== local frontend assets"
+python3 scripts/check-frontend.py || fail=1
 
 echo "== executable bits"
 for f in install.sh installer/setup.sh installer/sql/database_update.sh installer/bin/*; do

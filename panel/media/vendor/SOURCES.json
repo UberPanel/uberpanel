@@ -1,0 +1,37 @@
+[
+  {
+    "source": "https://codeload.github.com/twbs/bootstrap/tar.gz/refs/tags/v4.0.0",
+    "sha256": "c1b4b3f14b4b2412920abc36c01cd2badfa64d96ea2fa3920deda07bb6a445d7",
+    "directory": "bootstrap-4.0.0"
+  },
+  {
+    "source": "https://codeload.github.com/jquery/jquery-dist/tar.gz/refs/tags/3.6.0",
+    "sha256": "3680f4472423df4781fbae720bcc6ed4ac2e0fadfae93229636a11890bc75da6",
+    "directory": "jquery-3.6.0"
+  },
+  {
+    "source": "https://codeload.github.com/FortAwesome/Font-Awesome/tar.gz/refs/tags/6.7.2",
+    "sha256": "fdebdf3f1b8641a4b665c61f1f48e482b140a817ce619113559201b8a1fcdd51",
+    "directory": "fontawesome-6.7.2"
+  },
+  {
+    "source": "https://codeload.github.com/xtermjs/xterm.js/tar.gz/refs/tags/2.6.0",
+    "sha256": "551247ad80eb110f6470d37250127fb8eca451ebbcc18e596b75ca1353143880",
+    "directory": "xterm-2.6.0"
+  },
+  {
+    "source": "https://codeload.github.com/davidshimjs/qrcodejs/tar.gz/04f46c6a0708418cb7b96fc563eacae0fbf77674",
+    "sha256": "52b392a473d2d27df777414ef53640e37e06ccec8ff805a223875f4104c7aa34",
+    "directory": "qrcodejs"
+  },
+  {
+    "source": "https://codeload.github.com/tabler/tabler-icons/tar.gz/refs/tags/v3.35.0",
+    "sha256": "4664f8be83daf49f83bd4f3e2b144f60b4b1e3e626370041b416598bc42852f6",
+    "directory": "tabler-3.35.0"
+  },
+  {
+    "source": "https://codeload.github.com/twbs/bootstrap/tar.gz/refs/tags/v4.5.0",
+    "sha256": "b18dd3038d145257f74f2c43126b18ee1f8338a1fdfa5ea0b809227dfdf876a9",
+    "directory": "bootstrap-4.5.0"
+  }
+]
