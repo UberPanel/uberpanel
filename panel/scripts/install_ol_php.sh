@@ -65,12 +65,12 @@ if [ -f /etc/os-release ]; then
 fi
 
 echo "=================================================="
-echo " OLSPanel PHP Multi-Version Installer"
+echo " UberPanel PHP Multi-Version Installer"
 echo "=================================================="
 
 
 # --------------------------------------------------
-# 0. Detect OLSPanel project directory
+# 0. Detect UberPanel project directory
 # --------------------------------------------------
 
 HOME_PATH_FILE="/etc/olspanel/base_dir"
@@ -82,7 +82,7 @@ else
 fi
 
 echo
-echo "OLSPanel Project Directory:"
+echo "UberPanel Project Directory:"
 echo "$PROJECT_DIR"
 
 
@@ -397,5 +397,5 @@ done
 
 echo
 echo "=================================================="
-echo " OLSPanel PHP installation completed"
+echo " UberPanel PHP installation completed"
 echo "=================================================="

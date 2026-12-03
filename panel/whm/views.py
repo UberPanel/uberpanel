@@ -2870,7 +2870,7 @@ def whm_google_otp(request):
 
     server_ip = get_server_ip()
     qr_url = authenticator.get_qrcode_google_url(
-        f"{server_ip}-OLSPanel",
+        f"{server_ip}-UberPanel",
         request.admin_user.username,
         secret
     )
@@ -3390,7 +3390,7 @@ def panel_brand(request):
         # SAVE SETTINGS
         # -------------------------
         filtered_post = {
-            'brand_title': request.POST.get('brand_title', 'OLSPanel'),
+            'brand_title': request.POST.get('brand_title', 'UberPanel'),
             'brand_image': brand_image_path,
             'brand_icon': brand_icon_path,
             'brand_color': request.POST.get('brand_color', '#0d6efd'),

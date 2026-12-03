@@ -1103,7 +1103,7 @@ def get_support_plugins_list():
         {
             'name': 'About UberPanel',
             'icon': '/media/icon/info.svg',
-            'url': 'https://github.com/UberPanel/uberpanel',
+            'url': '/about/',
             'target': '_blank',
             'sorder': 100,
         },

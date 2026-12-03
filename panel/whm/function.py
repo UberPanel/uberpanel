@@ -745,7 +745,7 @@ def create_index_file(directory_path):
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OLSPanel - Installation Complete</title>
+    <title>UberPanel - Installation Complete</title>
     <style>
         body {
             margin: 0;
@@ -811,8 +811,8 @@ def create_index_file(directory_path):
 </head>
 <body>
     <div class="container">
-        <h1>OLSPanel Installation Complete</h1>
-        <p>Congratulations! Your OLSPanel installation was successful. You can now start managing your web hosting environment effortlessly.</p>
+        <h1>UberPanel Installation Complete</h1>
+        <p>Congratulations! Your UberPanel installation was successful. You can now start managing your web hosting environment effortlessly.</p>
 
         <div class="instructions">
             <p><strong>Next Steps:</strong></p>

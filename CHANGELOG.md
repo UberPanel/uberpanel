@@ -5,6 +5,9 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Changed
+- Replace upstream UI branding with UberPanel, original SVG artwork, and a local About page retaining GPL/upstream attribution. Preserve custom branding, compatibility paths and CLI alias; refresh the login MOTD on upgrades.
+
 ### Removed
 - Disable ImunifyAV because its proprietary packages and default cloud data sharing
   conflict with project requirements. Hook 0005 disables existing integration,

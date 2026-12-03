@@ -284,7 +284,7 @@ fi
 cat >"$TMP_CONF" <<EOF
 #
 # Apache HTTP Server - Main Configuration
-# Managed by OLSPanel Apache installer
+# Managed by UberPanel Apache installer
 #
 
 ServerRoot "$SERVER_ROOT"
@@ -502,7 +502,7 @@ if [[ "$APACHE_FAMILY" == "debian" ]]; then
     a2enmod setenvif
 	
 	  cat > /etc/apache2/conf-enabled/ssl.conf <<'EOF'
-# OLSPanel SSL configuration
+# UberPanel SSL configuration
 # Each domain manages its own SSL VirtualHost and certificate.
 
 Listen 443 https

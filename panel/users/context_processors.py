@@ -22,12 +22,17 @@ def branding(request):
 
     # defaults
     branding_data = {
-        "brand_title": "OLS Panel",
-        "brand_image": "/media/ow.png",
-        "brand_icon": "/media/logo.png",
+        "brand_title": "UberPanel",
+        "brand_image": "/media/brand/logo.svg",
+        "brand_icon": "/media/brand/icon.svg",
         "brand_color": "#ef6d19",
     }
 
+    legacy_defaults = {
+        "brand_title": {"OLSPanel", "OLS Panel", "OLS PANEL", "Uberpanel"},
+        "brand_image": {"/media/ow.png", "/media/logoo.png"},
+        "brand_icon": {"/media/logo.png"},
+    }
     keys = branding_data.keys()
 
     qs = AppSettings.objects.filter(setting_key__in=keys)
@@ -36,7 +41,7 @@ def branding(request):
         value = item.setting_value
 
         # strict safe check (important)
-        if value and str(value).strip():
+        if value and str(value).strip() and value not in legacy_defaults.get(item.setting_key, set()):
             branding_data[item.setting_key] = value
 
     return {"branding": branding_data}

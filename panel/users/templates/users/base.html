@@ -4,7 +4,7 @@
     <!-- Required meta tags -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link rel="icon" type="image/png" sizes="32x32" href="{{ branding.brand_icon }}">
+<link rel="icon" href="{{ branding.brand_icon }}">
     
  <link href="/media/css/material/css/materialdesignicons.min.css" rel="stylesheet" />
  <link href="/media/css/simplebar.css" rel="stylesheet" />
@@ -17,7 +17,7 @@
  </style>
 
   <link id="main-css-href" rel="stylesheet" href="/media/css/style.css?v=2.3.21" />
-    <title>{% block title %} {% endblock %} </title>
+    <title>{% block title %} {% endblock %} | {{ branding.brand_title }}</title>
 </head>
  {% if user.is_authenticated %}
 				

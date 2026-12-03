@@ -3687,7 +3687,7 @@ def google_otp(request):
 
     server_ip = get_server_ip()
     qr_url = authenticator.get_qrcode_google_url(
-        f"{server_ip}-OLSPanel",
+        f"{server_ip}-UberPanel",
         request.user.username,
         secret
     )
@@ -3720,3 +3720,7 @@ def google_otp(request):
 
 
              
+
+def about(request):
+    base_template = 'whm/base.html' if getattr(request, 'admin_user', None) else 'users/base.html'
+    return render(request, 'users/about.html', {'base_template': base_template})

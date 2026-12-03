@@ -297,13 +297,13 @@ def install_target_server(server_type, log):
     if not server_component_installed("repo"):
         commands.append((
             "bash /usr/local/olspanel/mypanel/scripts/litespeed-repo.sh",
-            "Configure OLSPanel repository",
+            "Configure UberPanel repository",
         ))
 
     if not server_component_installed("ol_php"):
         commands.append((
             "bash /usr/local/olspanel/mypanel/scripts/install_ol_php.sh",
-            "Install OLSPanel PHP",
+            "Install UberPanel PHP",
         ))
 
     if not server_component_installed("apache"):
@@ -336,7 +336,7 @@ def start_server_conversion(server_type, output_queue):
         if server_type != "openlitespeed" and not server_component_installed("ol_php"):
             raise RuntimeError(
                 "This OS does not support multiple web servers "
-                "because OLSPanel PHP is not installed or is not working. "
+                "because UberPanel PHP is not installed or is not working. "
                 "Server conversion has been stopped."
             )
         log("Converting domain configurations...")

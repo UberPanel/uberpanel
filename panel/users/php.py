@@ -91,7 +91,7 @@ def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root'):
     env["CONTENT_TYPE"] = request.META.get("CONTENT_TYPE", "")
     env["CONTENT_LENGTH"] = str(len(request.body)) if request.body else "0"
     env["REDIRECT_STATUS"] = "200"
-    env["SERVER_SOFTWARE"]='OLSPanel'
+    env["SERVER_SOFTWARE"]='UberPanel'
     env["SERVER_PORT"]='443' if scheme == 'https' else '80'
     env["HTTPS"]= 'on' if scheme == 'https' else 'off'
     env["REQUEST_SCHEME"]= scheme

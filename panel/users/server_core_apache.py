@@ -336,7 +336,7 @@ def panel_listener_mapping(action, domain):
 
     # 🚫 If OLS Panel binary exists → skip everything
     if is_standalone():
-        print("OLS Panel binary found — skipping IPv6 listener setup.")
+        print("UberPanel binary found — skipping IPv6 listener setup.")
         return
     try:
         with open(LISTENER_CONFIG_FILE, 'r') as file:
@@ -390,7 +390,7 @@ def panel_virtual_host(domain_name):
 
     # 🚫 If OLS Panel binary exists → skip everything
     if is_standalone():
-        print("OLS Panel binary found — skipping IPv6 listener setup.")
+        print("UberPanel binary found — skipping IPv6 listener setup.")
         return
     
     
@@ -441,7 +441,7 @@ def create_panel_vhost_file(domain_name):
 
     # 🚫 If OLS Panel binary exists → skip everything
     if is_standalone():
-        print("OLS Panel binary found — skipping IPv6 listener setup.")
+        print("UberPanel binary found — skipping IPv6 listener setup.")
         return
     # Paths
     template_path = "/usr/local/lsws/conf/vhosts/mypanel/vhconf.conf"
@@ -487,7 +487,7 @@ def get_all_panel_domains_and_create_vhosts():
 
     # 🚫 If OLS Panel binary exists → skip everything
     if is_standalone():
-        print("OLS Panel binary found — skipping IPv6 listener setup.")
+        print("UberPanel binary found — skipping IPv6 listener setup.")
         return
         
     base_path = "/usr/local/lsws/conf/vhosts"
@@ -3046,11 +3046,11 @@ def restart_lsphp():
         result = subprocess.run(["systemctl", "list-units", "--type=service", "--all", "--no-legend", "--no-pager"], capture_output=True, text=True, check=True)
         services = re.findall(r'\b(ol-php\d+-fpm)\.service\b', result.stdout)
         if not services:
-            print("No OLSPanel PHP-FPM services found."); return False
+            print("No UberPanel PHP-FPM services found."); return False
         for service in sorted(set(services)):
             subprocess.run(["sudo", "systemctl", "reload", service], check=True)
             print(f"{service} reloaded successfully.")
-        print("All OLSPanel PHP-FPM services reloaded successfully.")
+        print("All UberPanel PHP-FPM services reloaded successfully.")
         return True
     except subprocess.CalledProcessError as e:
         print(f"Error reloading PHP-FPM: {e}"); return False

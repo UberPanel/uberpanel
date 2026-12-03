@@ -152,7 +152,7 @@ def add_ipv6_panel_listener():
 
     # 🚫 If OLS Panel binary exists → skip everything
     if is_standalone():
-        print("OLS Panel binary found — skipping IPv6 listener setup.")
+        print("UberPanel binary found — skipping IPv6 listener setup.")
         return
         
         
@@ -542,7 +542,7 @@ def panel_listener_mapping(action, domain):
 
     # 🚫 If OLS Panel binary exists → skip everything
     if is_standalone():
-        print("OLS Panel binary found — skipping IPv6 listener setup.")
+        print("UberPanel binary found — skipping IPv6 listener setup.")
         return
     try:
         with open(LISTENER_CONFIG_FILE, 'r') as file:
@@ -596,7 +596,7 @@ def panel_virtual_host(domain_name):
 
     # 🚫 If OLS Panel binary exists → skip everything
     if is_standalone():
-        print("OLS Panel binary found — skipping IPv6 listener setup.")
+        print("UberPanel binary found — skipping IPv6 listener setup.")
         return
     
     
@@ -647,7 +647,7 @@ def create_panel_vhost_file(domain_name):
 
     # 🚫 If OLS Panel binary exists → skip everything
     if is_standalone():
-        print("OLS Panel binary found — skipping IPv6 listener setup.")
+        print("UberPanel binary found — skipping IPv6 listener setup.")
         return
     # Paths
     template_path = "/usr/local/lsws/conf/vhosts/mypanel/vhconf.conf"
@@ -693,7 +693,7 @@ def get_all_panel_domains_and_create_vhosts():
 
     # 🚫 If OLS Panel binary exists → skip everything
     if is_standalone():
-        print("OLS Panel binary found — skipping IPv6 listener setup.")
+        print("UberPanel binary found — skipping IPv6 listener setup.")
         return
         
     base_path = "/usr/local/lsws/conf/vhosts"
