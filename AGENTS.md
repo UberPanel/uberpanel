@@ -5,7 +5,7 @@ Instructions for AI coding agents (and humans) working on this repo. Read fully 
 ## What this is
 Uberpanel is a GPLv3 fork of OLSPanel: a hosting control panel (Django) for **Debian 12 and 13 only**,
 built on OpenLiteSpeed, MariaDB, Postfix/Dovecot, PowerDNS, Pure-FTPd.
-Public repo: `administrakt0r/uberpanel`. Servers update themselves from its **GitHub Releases**,
+Public repo: `UberPanel/uberpanel`. Servers update themselves from its **GitHub Releases**,
 so every release you publish is installed on real servers. Treat releasing as production deploy.
 
 ## Hard rules

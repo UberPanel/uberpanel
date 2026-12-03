@@ -1,7 +1,7 @@
 # Uberpanel
 
 Self-hosted web hosting control panel for **Debian 12 and 13**, built on OpenLiteSpeed.
-A GPLv3 fork of [OLSPanel](https://github.com/osmanfc/olspanel), maintained by administrakt0r. See `NOTICE`.
+A GPLv3 fork of [OLSPanel](https://github.com/osmanfc/olspanel), maintained by administrakt0r ([UberPanel](https://github.com/UberPanel)). See `NOTICE`.
 
 > Status: **work in progress — not ready for production.**
 

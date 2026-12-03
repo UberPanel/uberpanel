@@ -2,7 +2,7 @@
 """uberpanel-update — check for and install signed Uberpanel releases.
 
 Releases are GitHub Releases of the public repo (default
-administrakt0r/uberpanel). Every release carries three assets:
+UberPanel/uberpanel). Every release carries three assets:
 
     uberpanel-<version>.tar.gz   git archive of the tagged tree
     SHA256SUMS                   sha256 of the tarball
@@ -21,7 +21,7 @@ Usage:
     uberpanel-update version             print the installed version
 
 Config: /etc/uberpanel/update.conf (KEY=VALUE lines)
-    REPO=administrakt0r/uberpanel
+    REPO=UberPanel/uberpanel
     CHANNEL=stable          # or "prerelease" to also get -alpha/-beta/-rc
     AUTO_UPDATE=0           # 1 = timer installs same-major updates itself
 Test overrides (env): UBERPANEL_API_URL, UBERPANEL_RELEASE_URL
@@ -95,7 +95,7 @@ def run(cmd, **kw):
 
 
 def read_conf():
-    conf = {"REPO": "administrakt0r/uberpanel", "CHANNEL": "stable", "AUTO_UPDATE": "0"}
+    conf = {"REPO": "UberPanel/uberpanel", "CHANNEL": "stable", "AUTO_UPDATE": "0"}
     try:
         with open(CONF_FILE) as fh:
             for ln in fh:
