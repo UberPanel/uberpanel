@@ -2687,15 +2687,9 @@ def install_mongodb(request):
         def stream_output():
             yield f"🔽 Starting installation of mongodb...\n"
             
-            script_url = "https://olspanel.com/extra/install_mongodb.sh"
-            script_path = f"{settings.BASE_DIR.parent}/install_mongodb.sh"
+            script_path = os.path.join(settings.BASE_DIR, "scripts", "install_mongodb.sh")
 
             try:
-                # Download script
-                yield "Downloading installer script...\n"
-                subprocess.run(["wget", "-O", script_path, script_url], check=True)
-                subprocess.run(["chmod", "+x", script_path], check=True)
-                subprocess.run(["sed", "-i", "s/\r$//", script_path], check=True)
                 
                 django_root = settings.BASE_DIR
                 common_user_password_file = os.path.join(django_root, 'etc', "mongodbPassword")
@@ -2739,9 +2733,7 @@ def install_mongodb(request):
             except Exception as e:
                 yield f"\n⚠️ Unexpected error: {str(e)}\n"
             finally:
-                if os.path.exists(script_path):
-                    os.remove(script_path)
-                    yield "\n🧹 Cleaned up temporary files.\n"
+                pass  # scripts ship with the panel; keep them
 
             yield "\n🎉 Done!\n"
 
@@ -2863,9 +2855,7 @@ def install_php_modules(request):
             except Exception as e:
                 yield f"\n⚠️ Unexpected error: {str(e)}\n"
             finally:
-                if os.path.exists(script_path):
-                    os.remove(script_path)
-                    yield "\n🧹 Cleaned up temporary files.\n"
+                pass  # scripts ship with the panel; keep them
 
             yield "\n🎉 Done!\n"
 
@@ -2949,15 +2939,9 @@ def install_postgresql(request):
         def stream_output():
             yield f"🔽 Starting installation of postgresql...\n"
             
-            script_url = "https://olspanel.com/extra/install_postgresql.sh"
-            script_path = f"{settings.BASE_DIR.parent}/install_postgresql.sh"
+            script_path = os.path.join(settings.BASE_DIR, "scripts", "install_postgresql.sh")
 
             try:
-                # Download script
-                yield "Downloading installer script...\n"
-                subprocess.run(["wget", "-O", script_path, script_url], check=True)
-                subprocess.run(["chmod", "+x", script_path], check=True)
-                subprocess.run(["sed", "-i", "s/\r$//", script_path], check=True)
                 
                 django_root = settings.BASE_DIR
                 common_user_password_file = os.path.join(django_root, 'etc', "postgresqlPassword")
@@ -3001,9 +2985,7 @@ def install_postgresql(request):
             except Exception as e:
                 yield f"\n⚠️ Unexpected error: {str(e)}\n"
             finally:
-                if os.path.exists(script_path):
-                    os.remove(script_path)
-                    yield "\n🧹 Cleaned up temporary files.\n"
+                pass  # scripts ship with the panel; keep them
 
             yield "\n🎉 Done!\n"
 

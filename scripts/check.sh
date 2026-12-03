@@ -43,8 +43,9 @@ done
 
 echo "== no upstream fetches"
 if git grep -nE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com' -- panel installer ':!*.md' ':!installer/3rdparty' >/dev/null; then
-  echo "WARN: olspanel.com URLs still present (tracked in AGENTS.md backlog):"
-  git grep -cE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com' -- panel installer ':!*.md' ':!installer/3rdparty' || true
+  echo "olspanel.com URLs are not allowed (nothing may be fetched from upstream):"
+  git grep -nE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com' -- panel installer ':!*.md' ':!installer/3rdparty' || true
+  fail=1
 fi
 
 exit $fail

@@ -12,7 +12,7 @@ so every release you publish is installed on real servers. Treat releasing as pr
 1. **No external fetches** except official upstream sources: Debian mirrors, `repo.litespeed.sh`,
    PyPI, GitHub Releases of this repo, Let's Encrypt/acme.sh, and vendor repos the user explicitly
    chose (MongoDB, PostgreSQL). Never add a download from olspanel.com, cp.olspanel.com, a CDN, or a
-   random URL. Vendor scripts/assets into the repo instead. `scripts/check.sh` warns on olspanel URLs.
+   random URL. Vendor scripts/assets into the repo instead. `scripts/check.sh` fails on olspanel URLs.
 2. **No closed-source binaries**, no license checks, no phone-home beyond the documented, opt-out
    install-stats ping (`uberpanel.administraktor.com/api/v1/ping`, disabled by `UBERPANEL_NO_TELEMETRY=1`).
 3. **Debian only.** Don't add Ubuntu/CentOS branches. Test on Debian 12 *and* 13.
@@ -106,11 +106,16 @@ health check `/login/`; on failure restore backup and restart. `auto` (daily tim
 updates only if `AUTO_UPDATE=1`. The panel UI starts installs via `systemd-run` so the restart can't kill it.
 Logs: `/var/log/uberpanel/update.log`.
 
+## Helper scripts (`panel/scripts/`)
+Shipped with the panel (deployed to `<panel>/scripts/`, refreshed by every update). The panel runs them
+locally; never download a script at runtime. `userlimit` and `node-launcher` are open replacements for
+upstream's closed binaries (installed to `/usr/local/bin/`); `addons/` holds the PostgreSQL/MongoDB panel
+modules plus phpPgAdmin/phpMyMongo zips. PHP extensions come from Debian packages, MongoDB server from
+MongoDB's official apt repo.
+
 ## Open backlog (keep this list current)
-- Vendor the remaining olspanel.com scripts (`scripts/check.sh` lists them) into `installer/scripts/`.
-- Replace closed `userlimit` (cgroup v2 via systemd slices) and `node-launcher` (systemd unit per app).
-- PostgreSQL/MongoDB: use Debian packages for PHP extensions, vendor phpPgAdmin.
-- Remove Softaculous and CSF integrations.
-- New Debian 12/13 installer (`install.sh`) incl. telemetry ping with opt-out + disclosure.
 - Serve CDN assets (bootstrap, fontawesome, jquery…) locally.
 - Rebrand UI (name/logo), keep attribution.
+- Webmail/phpMyAdmin SSO: stop passing plaintext passwords in cookies / GET params.
+- olsapp: Laravel/SilverStripe/phpBB installers still download from github.com/osmanfc/olsapp releases.
+- Update the AGENTS.md "Testing" section for `scripts/smoke-test.sh`.

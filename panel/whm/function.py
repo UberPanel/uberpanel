@@ -76,152 +76,33 @@ def install_panel_update():
 
 
 def install_softaculous_now():
-    """Runs upgrade.sh from the web, then downloads and extracts the update file to /usr/local/lsws/Example/html/"""
-    
-    set_api_status("api_status", 1)
-    upgrade_script_url = "https://olspanel.com/softaculous/softaculous.sh"
-    extract_path = settings.BASE_DIR.parent
-    upgrade_script_path = f"{settings.BASE_DIR.parent}/softaculous.sh"
-    download_path = f"{settings.BASE_DIR.parent}/softaculous.zip"
-    
-    try:
-        # Step 1: Download and run the upgrade.sh script
-        print("Step 1: Downloading softaculous.sh...")
-        subprocess.run(f"wget -O {upgrade_script_path} {upgrade_script_url}", shell=True, check=True)
-
-        # Step 2: Remove Windows-style line endings (if any) from the upgrade.sh file
-        print("Step 2: Removing Windows-style line endings from softaculous.sh...")
-        subprocess.run(f"sed -i 's/\\r$//' {upgrade_script_path}", shell=True, check=True)
-        
-        # Step 3: Running softaculous.sh
-        print("Step 3: Running softaculous.sh...")
-        subprocess.run(f"chmod +x {upgrade_script_path} && {upgrade_script_path}", shell=True, check=True)
-
-        
-
-        # Step 6: Clean up by removing the downloaded zip file and the upgrade script
-        print("Step 6: Cleaning up...")
-        os.remove(download_path)
-        os.remove(upgrade_script_path)
-       
-        print("Installation complete!")
-        return "Update has been successfully installed."
-
-    except subprocess.CalledProcessError as e:
-        logger.error(f"An error occurred during the update installation: {e}")
-        return f"An error occurred during the update installation: {e}"
-    except Exception as e:
-        logger.error(f"Unexpected error: {e}")
-        return f"Unexpected error: {e}"   
+    """Softaculous is proprietary and is not shipped or fetched by UberPanel."""
+    raise RuntimeError("Softaculous is not supported in UberPanel; use the bundled olsapp installer instead.")
 
 
 def install_olsapp_now():
-    """Runs upgrade.sh from the web, then downloads and extracts the update file to /usr/local/lsws/Example/html/"""
-    
-    set_api_status("api_status", 1)
-    upgrade_script_url = "https://olspanel.com/olsapp/olsapp.sh"
-    extract_path = settings.BASE_DIR.parent
-    upgrade_script_path = f"{settings.BASE_DIR.parent}/olsapp.sh"
-    download_path = f"{settings.BASE_DIR.parent}/olsapp.zip"
-    
-    try:
-        # Step 1: Download and run the upgrade.sh script
-        print("Step 1: Downloading olsapp.sh...")
-        subprocess.run(f"wget -O {upgrade_script_path} {upgrade_script_url}", shell=True, check=True)
-
-        # Step 2: Remove Windows-style line endings (if any) from the upgrade.sh file
-        print("Step 2: Removing Windows-style line endings from olsapp.sh...")
-        subprocess.run(f"sed -i 's/\\r$//' {upgrade_script_path}", shell=True, check=True)
-        
-        # Step 3: Running olsapp.sh
-        print("Step 3: Running olsapp.sh...")
-        subprocess.run(f"chmod +x {upgrade_script_path} && {upgrade_script_path}", shell=True, check=True)
-
-        
-
-        # Step 6: Clean up by removing the downloaded zip file and the upgrade script
-        print("Step 6: Cleaning up...")
-        os.remove(download_path)
-        os.remove(upgrade_script_path)
-       
-        print("Installation complete!")
-        return "Update has been successfully installed."
-
-    except subprocess.CalledProcessError as e:
-        logger.error(f"An error occurred during the update installation: {e}")
-        return f"An error occurred during the update installation: {e}"
-    except Exception as e:
-        logger.error(f"Unexpected error: {e}")
-        return f"Unexpected error: {e}"   
+    """olsapp ships with UberPanel (installed by setup.sh); nothing is downloaded."""
+    path = os.path.join(settings.BASE_DIR, "3rdparty", "olsapp", "index.php")
+    if not os.path.isfile(path):
+        raise RuntimeError("olsapp is missing; reinstall it with: uberpanel --update --force")
+    return "olsapp is installed."
 
 
 def install_imunifyfav_now():
-    
-    upgrade_script_url = "https://olspanel.com/extra/imunifyfav.sh"
-    extract_path = settings.BASE_DIR.parent
-    upgrade_script_path = f"{settings.BASE_DIR.parent}/imunifyfav.sh"
-   
-    
+    """Install ImunifyAV via CloudLinux's official deploy script (wrapper shipped in panel/scripts)."""
+    script = os.path.join(settings.BASE_DIR, "scripts", "imunifyfav.sh")
     try:
-        # Step 1: Download and run the upgrade.sh script
-        print("Step 1: Downloading imunifyfav.sh...")
-        subprocess.run(f"wget -O {upgrade_script_path} {upgrade_script_url}", shell=True, check=True)
-
-        # Step 2: Remove Windows-style line endings (if any) from the upgrade.sh file
-        print("Step 2: Removing Windows-style line endings from imunifyfav.sh...")
-        subprocess.run(f"sed -i 's/\\r$//' {upgrade_script_path}", shell=True, check=True)
-        
-        # Step 3: Running imunifyfav.sh
-        print("Step 3: Running imunifyfav.sh...")
-        subprocess.run(f"chmod +x {upgrade_script_path} && {upgrade_script_path}", shell=True, check=True)
-
-        
-
-        # Step 6: Clean up by removing the downloaded zip file and the upgrade script
-        print("Step 6: Cleaning up...")
-       
-        os.remove(upgrade_script_path)
-       
-        print("Installation complete!")
+        subprocess.run(["bash", script], check=True, cwd=str(settings.BASE_DIR.parent))
         return "imunifyfav has been successfully installed."
-
     except subprocess.CalledProcessError as e:
-        logger.error(f"An error occurred during the update installation: {e}")
-        return f"An error occurred during the update installation: {e}"
-    except Exception as e:
-        logger.error(f"Unexpected error: {e}")
-        return f"Unexpected error: {e}"   
+        logger.error(f"ImunifyAV install failed: {e}")
+        return f"An error occurred during the ImunifyAV installation: {e}"
 
 
 def download_softaculous_pkg():
-    """Runs upgrade.sh from the web, then downloads and extracts the update file to /usr/local/lsws/Example/html/"""
-    
-    # Command to execute
-    cron = f"/usr/local/lsws/lsphp81/bin/php {settings.BASE_DIR.parent}/softaculous/cron.php"
-    
-    try:
-        # Step 1: Run the cron.php script
-        print("Step 1: Running cron.php script...")
-        
-        # Run the command and capture output
-        result = subprocess.run(cron, shell=True, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        
-        # Capture stdout and stderr from the process
-        logger.info(f"Output: {result.stdout.decode('utf-8')}")
-        logger.info(f"Error (if any): {result.stderr.decode('utf-8')}")
-        
-        print("Softaculous update process completed successfully.")
-        
-    except subprocess.CalledProcessError as e:
-        # Log the error message and provide feedback
-        logger.error(f"An error occurred during the update installation: {e}")
-        return f"An error occurred during the update installation: {e}"
-    
-    except Exception as e:
-        # Log unexpected errors
-        logger.error(f"Unexpected error: {e}")
-        return f"Unexpected error: {e}"
-        
+    raise RuntimeError("Softaculous is not supported in UberPanel; use the bundled olsapp installer instead.")
+
+
 def write_httpd_config_softaculous():
     try:
         # Define the configuration file path and required content
@@ -1346,59 +1227,8 @@ def get_allowed_ports_from_ufw():
 
 
 def install_csf(ports_to_allow=None):
-    
-    # Get allowed ports from UFW if not provided
-    #if ports_to_allow is None:
-        #ports_to_allow = get_allowed_ports_from_ufw()
-
-    
-    try:
-       
-        print("Step 2: Allowing specified ports via UFW...")
-        
-
-        print("Step 3: Stopping and disabling UFW...")
-        subprocess.run("sudo systemctl stop ufw", shell=True, check=True)
-        subprocess.run("sudo systemctl disable ufw", shell=True, check=True)
-
-        print("Step 4: Downloading CSF...")
-        subprocess.run("wget https://olspanel.com/plugin/csf.tgz", shell=True, check=True)
-
-        print("Step 5: Extracting CSF...")
-        subprocess.run("tar -xzf csf.tgz", shell=True, check=True)
-
-        print("Step 6: Installing CSF...")
-        subprocess.run("cd csf && sudo sh install.sh", shell=True, check=True)
-
-      
-
-        print("Step 8: Starting and enabling CSF...")
-        subprocess.run("sudo systemctl start csf", shell=True, check=True)
-        subprocess.run("sudo systemctl enable csf", shell=True, check=True)
-
-        print("Step 9: Configuring CSF to allow ports...")
-        if not os.path.exists("/sbin/iptables"):
-            replace_config_value('IPTABLES', '/usr/sbin/iptables')
-            replace_config_value('IPTABLES_SAVE', '/usr/sbin/iptables-save')
-            replace_config_value('IPTABLES_RESTORE', '/usr/sbin/iptables-restore')
-            replace_config_value('IP6TABLES', '/usr/sbin/ip6tables')
-            replace_config_value('IP6TABLES_SAVE', '/usr/sbin/ip6tables-save')
-            replace_config_value('IP6TABLES_RESTORE', '/usr/sbin/ip6tables-restore')
-       
-        copy_csf_file()
-        replace_config_value('RESTRICT_SYSLOG','1')
-        replace_config_value('TESTING','0')
-        replace_config_value('TCP_IN',f"22,25,53,80,110,143,443,465,587,993,995,7080,8000,8001,8003,8088,3306,5353,6379,21,30000:31000,40110:40210,{ports_to_allow}")
-        replace_config_value('TCP_OUT',f"22,25,53,80,110,143,443,465,587,993,995,7080,8000,8001,8003,8088,3306,5353,6379,21,30000:31000,40110:40210,{ports_to_allow}")
-        replace_config_value('TCP6_IN',f"22,25,53,80,110,143,443,465,587,993,995,7080,8000,8001,8003,8088,3306,5353,6379,21,30000:31000,40110:40210,{ports_to_allow}")
-        replace_config_value('TCP6_OUT',f"22,25,53,80,110,143,443,465,587,993,995,7080,8000,8001,8003,8088,3306,5353,6379,21,30000:31000,40110:40210,{ports_to_allow}")
-       
-        
-        print("CSF installation and configuration complete!")
-        return "CSF has been successfully installed with ports allowed."
-
-    except subprocess.CalledProcessError as e:
-        return f"An error occurred during CSF installation: {e}"
+    """ConfigServer Firewall was discontinued upstream (2025); UberPanel manages the firewall with UFW."""
+    return "CSF is not supported in UberPanel (discontinued upstream). The firewall is managed with UFW."
 
 
 def get_ufw_ports():

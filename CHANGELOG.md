@@ -5,6 +5,11 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+- No code path downloads from olspanel.com any more (`scripts/check.sh` now fails on it).
+  PostgreSQL/MongoDB add-ons use Debian's php-pgsql/php-mongodb and shipped module zips;
+  ImunifyAV runs CloudLinux's official deploy script; admin menu links point to UberPanel.
+- Removed: Softaculous (proprietary) and CSF (discontinued upstream; UFW is used).
+
 - Open-source `userlimit` (systemd slice CPUQuota/MemoryMax) and `node-launcher`
   (one hardened systemd unit per Node.js app, running as the site user) replace
   upstream's closed binaries; upgrade hook 0003 swaps them in on existing servers.

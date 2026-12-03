@@ -1098,71 +1098,42 @@ def get_support_plugins_list():
         })
         
         
-    # Add static plugins
+    # Add static plugins (outbound links only; nothing is fetched)
     plugin_list.extend([
         {
-            'name': 'About Us',
+            'name': 'About UberPanel',
             'icon': '/media/icon/info.svg',
-            'url': 'https://olspanel.com/about',
+            'url': 'https://github.com/UberPanel/uberpanel',
             'target': '_blank',
             'sorder': 100,
         },
         {
-            'name': 'Contact Us',
+            'name': 'Support / Issues',
             'icon': '/media/icon/support.svg',
-            'url': 'https://olspanel.com/contact',
+            'url': 'https://github.com/UberPanel/uberpanel/issues',
             'target': '_blank',
             'sorder': 101,
         },
         {
-            'name': 'Community',
-            'icon': '/media/icon/forum.svg',
-            'url': 'https://community.olspanel.com/',
-            'target': '_blank',
-            'sorder': 102,
-        },
-        {
             'name': 'Release Log',
             'icon': '/media/icon/history.svg',
-            'url': 'https://olspanel.com/release',
+            'url': 'https://github.com/UberPanel/uberpanel/releases',
             'target': '_blank',
             'sorder': 103,
-        },
-        
-        {
-            'name': 'Pricing',
-            'icon': '/media/icon/pricing.svg',
-            'url': 'https://olspanel.com/pricing',
-            'target': '_blank',
-            'sorder': 104,
         },
         {
             'name': 'Documentation',
             'icon': '/media/icon/docs.svg',
-            'url': 'https://olspanel.com/introduction',
+            'url': 'https://github.com/UberPanel/uberpanel#readme',
             'target': '_blank',
             'sorder': 106,
         },
         {
-            'name': 'Plugin Develop',
-            'icon': '/media/icon/develop.svg',
-            'url': 'https://olspanel.com/plugin_develop',
+            'name': 'Upstream: OLSPanel',
+            'icon': '/media/icon/forum.svg',
+            'url': 'https://github.com/osmanfc/olspanel',
             'target': '_blank',
-            'sorder': 107,
-        },
-        {
-            'name': 'WHMCS Module',
-            'icon': '/media/icon/whmcs.svg',
-            'url': 'https://marketplace.whmcs.com/product/7967-olspanel',
-            'target': '_blank',
-            'sorder': 108,
-        },
-        {
-            'name': 'API',
-            'icon': '/media/icon/api.svg',
-            'url': 'https://olspanel.com/api_documents',
-            'target': '_blank',
-            'sorder': 110,
+            'sorder': 120,
         },
     ])
 
