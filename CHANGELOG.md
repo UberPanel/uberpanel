@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to Uberpanel. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git before commit `bb83ffe`.
+versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git before commit `6eff9d5`.
 
 ## [Unreleased]
 

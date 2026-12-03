@@ -66,6 +66,8 @@ if [[ "$DRY" == "--dry-run" ]]; then
 fi
 
 git push -q origin main "$TAG"
-gh release create "$TAG" "$DIST/$TARBALL" "$DIST/SHA256SUMS" "$DIST/SHA256SUMS.sig" \
+# Name the repo explicitly: with several remotes gh can't pick one on its own.
+GH_REPO="$(git remote get-url origin | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')"
+gh release create "$TAG" -R "$GH_REPO" "$DIST/$TARBALL" "$DIST/SHA256SUMS" "$DIST/SHA256SUMS.sig" \
   --title "Uberpanel $TAG" --notes "$NOTES" --verify-tag $PRE
 echo "released $TAG"
