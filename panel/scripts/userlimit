@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Open replacement for OLSPanel's closed `userlimit` binary.
+
+Applies per-user CPU/RAM limits on the systemd slice user-<uid>.slice
+(the same slice OpenLiteSpeed's cgroup-v2 isolation places user processes in).
+Limits persist via systemd drop-ins in /etc/systemd/system.control.
+
+  userlimit add <user> <cpu_percent> <ram>M   (100 = one full core)
+  userlimit remove <user>
+  userlimit status <user>                     -> {"user":..,"cpu":..,"ram_mb":..}
+"""
+import json, pwd, re, subprocess, sys
+
+
+def slice_of(user):
+    return f"user-{pwd.getpwnam(user).pw_uid}.slice"
+
+
+def prop(unit, name):
+    out = subprocess.run(["systemctl", "show", unit, "-p", name, "--value"],
+                         capture_output=True, text=True).stdout.strip()
+    return out
+
+
+def status(user):
+    unit = slice_of(user)
+    cpu = prop(unit, "CPUQuotaPerSecUSec")          # e.g. "2s", "500ms", "infinity"
+    mem = prop(unit, "MemoryMax")                   # bytes or "infinity"
+    cpu_pct = "unlimited"
+    m = re.fullmatch(r"([\d.]+)(ms|s)", cpu or "")
+    if m:
+        v = float(m.group(1)) * (1 if m.group(2) == "s" else 0.001)
+        cpu_pct = int(round(v * 100))
+    ram = "unlimited"
+    if mem.isdigit():
+        ram = int(mem) // (1024 * 1024)
+    return {"user": user, "cpu": cpu_pct, "ram_mb": ram}
+
+
+def main(argv):
+    if len(argv) < 2:
+        sys.exit(__doc__)
+    cmd, user = argv[0], argv[1]
+    try:
+        unit = slice_of(user)
+    except KeyError:
+        sys.exit(f"unknown user: {user}")
+    if cmd == "status":
+        print(json.dumps(status(user)))
+    elif cmd == "add" and len(argv) == 4:
+        cpu = int(argv[2])
+        ram = re.fullmatch(r"(\d+)[mM]?", argv[3])
+        if cpu <= 0 or not ram or int(ram.group(1)) <= 0:
+            sys.exit("cpu and ram must be positive")
+        mb = int(ram.group(1))
+        subprocess.run(["systemctl", "set-property", unit, f"CPUQuota={cpu}%",
+                        f"MemoryMax={mb}M", f"MemoryHigh={max(1, mb * 9 // 10)}M"], check=True)
+        print(f"limit set for {user}: cpu={cpu}% ram={mb}M")
+    elif cmd == "remove":
+        subprocess.run(["systemctl", "set-property", unit, "CPUQuota=",
+                        "MemoryMax=infinity", "MemoryHigh=infinity"], check=True)
+        print(f"limit removed for {user}")
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

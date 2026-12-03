@@ -5,6 +5,12 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+- Open-source `userlimit` (systemd slice CPUQuota/MemoryMax) and `node-launcher`
+  (one hardened systemd unit per Node.js app, running as the site user) replace
+  upstream's closed binaries; upgrade hook 0003 swaps them in on existing servers.
+- LiteSpeed repo, PHP, Apache, port and acme helper scripts are shipped in
+  `panel/scripts/` instead of being downloaded from olspanel.com.
+
 ### Added
 - New Debian 12/13 installer (`install.sh` bootstrap + `installer/setup.sh`): verifies the
   signed release, uses only official sources (Debian, LiteSpeed repo with pinned keys,

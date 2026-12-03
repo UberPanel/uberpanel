@@ -3772,13 +3772,16 @@ def ensure_node_launcher():
                 'message': 'Node launcher is already installed.'
             }
 
+        here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
         result = subprocess.run(
-            "curl -fsSL https://olspanel.com/extra/node_setup.sh | sed 's/\\r$//' | bash",
+            f"install -m 0755 {here}/node-launcher {launcher_path} && "
+            f"install -m 0644 {here}/olnode.service /etc/systemd/system/olnode.service && "
+            "systemctl daemon-reload && systemctl enable olnode",
             shell=True,
             executable='/bin/bash',
             capture_output=True,
             text=True,
-            timeout=300
+            timeout=60
         )
 
         if result.returncode != 0:

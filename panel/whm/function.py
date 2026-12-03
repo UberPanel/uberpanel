@@ -2464,38 +2464,16 @@ USERLIMIT_BIN = "/usr/local/bin/userlimit"
 
 
 def install_cgroup():
-     
-    upgrade_script_url = "https://olspanel.com/extra/cgroup.sh"
-    upgrade_script_path = f"{settings.BASE_DIR.parent}/cgroup.sh"
-
+    """Install the open userlimit tool (shipped with the panel) and enable OLS cgroup isolation."""
+    src = os.path.join(settings.BASE_DIR, "scripts", "userlimit")
     try:
-        print("Step 1: Downloading upgrade.sh...")
-        subprocess.run(f"wget -O {upgrade_script_path} {upgrade_script_url}", shell=True, check=True)
-
-        print("Step 2: Removing Windows-style line endings from upgrade.sh...")
-        subprocess.run(f"sed -i 's/\\r$//' {upgrade_script_path}", shell=True, check=True)
-
-        print("Step 3: Running upgrade.sh...")
-        subprocess.run(f"chmod +x {upgrade_script_path} && bash {upgrade_script_path}", shell=True)
-
-
-        print("Step 6: Cleaning up...")
-        os.remove(upgrade_script_path)
-
-
-    except subprocess.CalledProcessError as e:
-        print(f"Error during update process: {e}")
-        return f"Update failed: {e}"
-        
-        
-
-    except subprocess.CalledProcessError as e:
-        logger.error(f"An error occurred during the update installation: {e}")
-        return f"An error occurred during the update installation: {e}"
+        shutil.copy2(src, USERLIMIT_BIN)
+        os.chmod(USERLIMIT_BIN, 0o755)
+        if os.path.exists("/usr/local/lsws/lsns/bin/lssetup"):
+            subprocess.run(["/usr/local/lsws/lsns/bin/lssetup"], check=False)
     except Exception as e:
-        logger.error(f"Unexpected error: {e}")
-        return f"Unexpected error: {e}"
- 
+        logger.error(f"install_cgroup failed: {e}")
+        return f"install_cgroup failed: {e}"
 
 
 def run_cmd(cmd: str) -> str:

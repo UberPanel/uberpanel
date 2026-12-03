@@ -1,0 +1,11 @@
+[Unit]
+Description=UberPanel Node.js app launcher (syncs per-app units)
+After=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/node-launcher
+
+[Install]
+WantedBy=multi-user.target

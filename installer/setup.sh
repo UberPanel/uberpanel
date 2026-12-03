@@ -364,6 +364,9 @@ EOF
 install_system() {
   step "Installing services, CLI and cron jobs"
   install -m 0644 "$INST/systemd/cp.service" /etc/systemd/system/cp.service
+  install -m 0755 "$SRC/panel/scripts/userlimit" /usr/local/bin/userlimit
+  install -m 0755 "$SRC/panel/scripts/node-launcher" /usr/local/bin/node-launcher
+  install -m 0644 "$SRC/panel/scripts/olnode.service" /etc/systemd/system/olnode.service
   install -m 0644 "$INST/systemd/uberpanel-update.service" /etc/systemd/system/
   install -m 0644 "$INST/systemd/uberpanel-update.timer" /etc/systemd/system/
   install -m 0644 "$INST/systemd/uberpanel-telemetry.service" /etc/systemd/system/
@@ -408,7 +411,7 @@ EOF
   install -m 0755 "$INST/bin/uberpanel-htaccess-watch" /usr/local/sbin/uberpanel-htaccess-watch
 
   systemctl daemon-reload
-  systemctl enable cp uberpanel-update.timer >/dev/null
+  systemctl enable cp olnode uberpanel-update.timer >/dev/null
   if [[ $TELEMETRY -eq 1 ]]; then systemctl enable uberpanel-telemetry.timer >/dev/null; fi
 }
 
