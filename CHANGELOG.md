@@ -25,6 +25,12 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - Mail delivery on Debian 13 (Dovecot 2.4): Postfix now delivers through Dovecot LMTP
   instead of the `deliver` pipe, which could not read the TLS key as `vmail`.
 - DNS on Debian 13 (PowerDNS 4.9): add the `domains.options`/`catalog` columns.
+- phpMyAdmin opened from a user account before its first database is created: the login is
+  now created on demand (upstream sent an error message as the password).
+- Servers upgraded from OLSPanel move to LMTP delivery (`upgrade.d/0002`).
+
+### Security (unreleased)
+- Per-user phpMyAdmin password files are now mode 600; existing ones are fixed by `upgrade.d/0001`.
 
 ### Removed
 - RainLoop webmail (Roundcube only).

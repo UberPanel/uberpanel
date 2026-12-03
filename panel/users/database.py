@@ -477,7 +477,8 @@ def create_database_and_user(request, username, db_name, db_user, db_pass, is_ba
     # Ensure the password file exists and contains a password
     if not os.path.exists(common_user_password_file):
         common_user_password = generate_strong_random_password()
-        with open(common_user_password_file, 'w') as f:
+        fd = os.open(common_user_password_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w') as f:
             f.write(common_user_password)
     else:
         with open(common_user_password_file, 'r') as f:
@@ -544,7 +545,8 @@ def create_database_common_user(username):
     # Ensure the password file exists and contains a password
     if not os.path.exists(common_user_password_file):
         common_user_password = generate_strong_random_password()
-        with open(common_user_password_file, 'w') as f:
+        fd = os.open(common_user_password_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w') as f:
             f.write(common_user_password)
     else:
         with open(common_user_password_file, 'r') as f:

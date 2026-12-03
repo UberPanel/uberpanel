@@ -54,7 +54,8 @@ curl -sk -c "$J" -b "$J" "$B/webmail_service/info@smoke.test/" -o "$T/w"
 curl -sk -c "$J" -b "$J" -L -e "$B/webmail_service/info@smoke.test/" -o "$T/r" \
   --data-urlencode "csrfmiddlewaretoken=$(csrf "$T/w")" -d plugin_name=roundcube "$B/webmail_service/info@smoke.test/"
 chk "Roundcube single sign-on opens inbox" "grep -q 'Roundcube Webmail :: Inbox' $T/r"
-chk "phpMyAdmin single sign-on" "curl -sk -c $J -b $J -L $B/phpmyadmin_view/ | grep -q 'phpMyAdmin 5'"
+curl -sk -c "$J" -b "$J" -L "$B/phpmyadmin_view/" -o "$T/p"
+chk "phpMyAdmin single sign-on" "grep -q 'phpMyAdmin 5' $T/p"
 chk "self-updater runs" "uberpanel-update version"
 chk "telemetry dry run" "uberpanel-telemetry heartbeat --dry-run"
 

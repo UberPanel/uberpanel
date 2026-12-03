@@ -2426,7 +2426,10 @@ def phpmyadmin_view(request):
     
     
    
-    db_password = get_phpmyadmin_password(request.user.username) 
+    # The shared phpMyAdmin login is normally created with the first database; create it on demand.
+    if not os.path.exists(os.path.join(settings.BASE_DIR, 'etc', f"phpmyadmin_{request.user.username}")):
+        create_database_common_user(request.user.username)
+    db_password = get_phpmyadmin_password(request.user.username)
     
     
    
