@@ -6,6 +6,10 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 ## [Unreleased]
 
 ### Fixed
+- MongoDB add-on uses MongoDB's official signed-by 8.0 repository on Debian 12,
+  rejects unavailable Debian 13 server packages before modifying the system, and
+  provisions credentials without JavaScript interpolation or password logging.
+  Authentication is enabled before the localhost-only server starts.
 - PostgreSQL add-on honors the requested admin role, rejects missing passwords,
   provisions with quoted SQL, preserves local peer access for maintenance, and
   restricts TCP listeners to localhost. The panel stores its password with mode 600.

@@ -1,223 +1,84 @@
-#!/bin/bash
-#
-# MongoDB 7.0 Secure Installer + Admin User Creator
-# Works on Ubuntu, Debian, AlmaLinux, Rocky, CentOS Stream
-# Author: HostBD Free
-#
-HOME_PATH_FILE="/etc/olspanel/base_dir"
-if [ -f "$HOME_PATH_FILE" ]; then
-    # Read value from file
-    PROJECT_DIR="$(cat "$HOME_PATH_FILE")"
-else
-    # Extract from systemd service
-    PROJECT_DIR="/usr/local/lsws/Example/html/mypanel"
+#!/usr/bin/env bash
+# MongoDB 8.0, using the official signed repository only.
+set -Eeuo pipefail
+[[ $EUID -eq 0 ]] || { echo 'Run as root.' >&2; exit 1; }
+. /etc/os-release
+if [[ "$ID" != debian || "$VERSION_ID" != 12 ]]; then
+    echo 'MongoDB server add-on is supported on Debian 12 only. MongoDB does not currently publish mongodb-org server packages for Debian 13; no changes made.' >&2
+    exit 1
 fi
-
+ADMIN_USER="${1:-}"
+ADMIN_PASS="${2:-}"
+[[ -n "$ADMIN_USER" && -n "$ADMIN_PASS" ]] || {
+    echo 'Usage: install_mongodb.sh <admin-user> <nonempty-password>' >&2; exit 2;
+}
+arch="$(dpkg --print-architecture)"
+[[ "$arch" == amd64 ]] || { echo 'MongoDB Debian server packages require amd64.' >&2; exit 1; }
+if command -v mongod >/dev/null && ! mongod --version | sed -n '1p' | grep -q 'v8\.'; then
+    echo 'An older MongoDB server exists. Upgrade it using the official MongoDB upgrade procedure before rerunning this add-on.' >&2
+    exit 1
+fi
+PROJECT_DIR="$(cat /etc/olspanel/base_dir)"
 ADDONS="$(cd "$(dirname "$0")" && pwd)/addons"
-iphp_install() {
-    # PHP mongodb extension for the panel's php-cgi, from Debian's own packages.
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -q php-mongodb
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -q
+apt-get install -y -q curl gnupg python3-yaml php-mongodb
+key="$(mktemp)"
+trap 'rm -f "$key"' EXIT
+curl --fail --silent --show-error --location https://pgp.mongodb.com/server-8.0.asc -o "$key"
+gpg --batch --yes --dearmor -o /usr/share/keyrings/mongodb-server-8.0.gpg "$key"
+chmod 644 /usr/share/keyrings/mongodb-server-8.0.gpg
+printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg] https://repo.mongodb.org/apt/debian bookworm/mongodb-org/8.0 main' > /etc/apt/sources.list.d/mongodb-org-8.0.list
+apt-get update -q
+apt-get install -y -q mongodb-org mongodb-mongosh
+# Enable authorization before starting; the localhost exception permits only the
+# first admin creation. Never temporarily disable authentication on a live DB.
+backup="$(mktemp)"
+cp -p /etc/mongod.conf "$backup"
+restore_config() {
+    cp -p "$backup" /etc/mongod.conf
+    systemctl restart mongod || true
+    rm -f "$backup"
 }
-
-# === Parameters ===
-ADMIN_USER="${1:-admin}"
-ADMIN_PASS="${2:-admin123}"
-
-if [ -z "$ADMIN_PASS" ]; then
-    echo "Usage: sudo bash install_mongodb_secure_admin.sh <username> <password>"
-    echo "Example: sudo bash install_mongodb_secure_admin.sh admin MyStrongPass123!"
-    exit 1
-fi
-
-echo "=== MongoDB 7.0 Secure Installer ==="
-echo "Admin user: $ADMIN_USER"
-echo "Admin password: [HIDDEN]"
-echo
-
-# === Detect OS ===
-if [ -f /etc/os-release ]; then
-    . /etc/os-release
-    OS=$ID
-    VERSION_ID=${VERSION_ID%%.*}
-else
-    echo "❌ Cannot detect OS version."
-    exit 1
-fi
-
-echo "Detected OS: $OS $VERSION_ID"
-
-# === Dependencies ===
-if ! command -v curl &>/dev/null; then
-    echo "Installing curl..."
-    sudo apt-get install -y curl || sudo yum install -y curl
-fi
-
-if ! command -v gpg &>/dev/null; then
-    echo "Installing gnupg..."
-    sudo apt-get install -y gnupg || sudo yum install -y gnupg
-fi
-
-# === Repository Setup ===
-if [[ "$OS" =~ ^(ubuntu)$ ]]; then
-    echo "Setting up MongoDB repository..."
-
-    sudo mkdir -p /usr/share/keyrings
-
-    case "$VERSION_ID" in
-        20) 
-            CODENAME=focal
-            KEY_URL="https://pgp.mongodb.com/server-7.0.asc"
-            KEY_FILE="/usr/share/keyrings/mongodb-server-7.0.gpg"
-            REPO="deb [arch=amd64,arm64 signed-by=$KEY_FILE] https://repo.mongodb.org/apt/ubuntu $CODENAME/mongodb-org/7.0 multiverse"
-        ;;
-        22) 
-            CODENAME=jammy
-            KEY_URL="https://pgp.mongodb.com/server-7.0.asc"
-            KEY_FILE="/usr/share/keyrings/mongodb-server-7.0.gpg"
-            REPO="deb [arch=amd64,arm64 signed-by=$KEY_FILE] https://repo.mongodb.org/apt/ubuntu $CODENAME/mongodb-org/7.0 multiverse"
-        ;;
-        24) 
-            CODENAME=noble
-            KEY_URL="https://www.mongodb.org/static/pgp/server-8.0.asc"
-            KEY_FILE="/usr/share/keyrings/mongodb-server-8.0.gpg"
-            REPO="deb [ arch=amd64,arm64 signed-by=$KEY_FILE ] https://repo.mongodb.org/apt/ubuntu $CODENAME/mongodb-org/8.0 multiverse"
-        ;;
-        *) 
-            CODENAME=jammy
-            KEY_URL="https://pgp.mongodb.com/server-7.0.asc"
-            KEY_FILE="/usr/share/keyrings/mongodb-server-7.0.gpg"
-            REPO="deb [arch=amd64,arm64 signed-by=$KEY_FILE] https://repo.mongodb.org/apt/ubuntu $CODENAME/mongodb-org/7.0 multiverse"
-        ;;
-    esac
-
-    # Import correct key
-    curl -fsSL "$KEY_URL" | sudo gpg --yes --batch -o "$KEY_FILE" --dearmor
-
-    # Write repo file
-    echo "$REPO" | sudo tee /etc/apt/sources.list.d/mongodb-org.list >/dev/null
-
-    sudo apt update -y
-    sudo apt install -y mongodb-org mongodb-mongosh
-
-elif [[ "$OS" == "debian" ]]; then
-    echo "Detected OS: Debian $VERSION_ID"
-    sudo mkdir -p /usr/share/keyrings
-    curl -fsSL https://pgp.mongodb.com/server-7.0.asc | \
-    sudo gpg --yes --batch -o /usr/share/keyrings/mongodb-server-7.0.gpg --dearmor
-
-    case "$VERSION_ID" in
-        11) CODENAME=bullseye ;;
-        12) CODENAME=bookworm ;;
-        *)  CODENAME=bookworm ;;
-    esac
-
-    echo "Setting up MongoDB repository for Debian ($CODENAME)..."
-    echo "deb [arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg] \
-https://repo.mongodb.org/apt/debian $CODENAME/mongodb-org/7.0 main" | \
-    sudo tee /etc/apt/sources.list.d/mongodb-org-7.0.list >/dev/null
-
-    sudo apt update -y
-    sudo apt install -y mongodb-org mongodb-mongosh
-
-elif [[ "$OS" =~ ^(almalinux|rocky|centos)$ ]]; then
-    echo "Setting up MongoDB repository..."
-
-    cat <<EOF | sudo tee /etc/yum.repos.d/mongodb-org-7.0.repo >/dev/null
-[mongodb-org-7.0]
-name=MongoDB Repository
-baseurl=https://repo.mongodb.org/yum/redhat/\$releasever/mongodb-org/7.0/x86_64/
-gpgcheck=1
-enabled=1
-gpgkey=https://pgp.mongodb.com/server-7.0.asc
-EOF
-
-    sudo yum install -y mongodb-org mongodb-mongosh
-
-else
-    echo "❌ Unsupported OS: $OS"
-    exit 1
-fi
-
-
-# === Start MongoDB ===
-sudo systemctl enable mongod
-sudo systemctl enable mongod
-sudo systemctl restart mongod || sudo systemctl start mongod
-
-sleep 3
-# === Create Admin User ===
-echo "👤 Creating admin user..."
-mongosh <<EOF
-use admin
-if (!db.getUser("$ADMIN_USER")) {
-  db.createUser({
-    user: "$ADMIN_USER",
-    pwd: "$ADMIN_PASS",
-    roles: ["root"]
-  });
-  print("✅ Admin user created successfully!");
-} else {
-  print("ℹ️ Admin user '$ADMIN_USER' already exists.");
+trap restore_config ERR
+python3 - <<'PY'
+import pathlib, yaml
+p = pathlib.Path('/etc/mongod.conf')
+config = yaml.safe_load(p.read_text()) or {}
+config.setdefault('net', {})['bindIp'] = '127.0.0.1'
+config.setdefault('security', {})['authorization'] = 'enabled'
+# Older installers disabled the first-user localhost exception permanently.
+config.setdefault('setParameter', {}).pop('enableLocalhostAuthBypass', None)
+p.write_text(yaml.safe_dump(config, sort_keys=False))
+PY
+systemctl enable --now mongod
+systemctl restart mongod
+export ADMIN_USER ADMIN_PASS
+for attempt in {1..30}; do
+    if mongosh --quiet --host 127.0.0.1 --eval 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)' >/dev/null 2>&1; then break; fi
+    sleep 1
+done
+mongosh --quiet --host 127.0.0.1 --file /dev/stdin <<'JS'
+const admin = db.getSiblingDB('admin');
+const user = process.env.ADMIN_USER;
+const password = process.env.ADMIN_PASS;
+let authenticated = false;
+try { authenticated = !!admin.auth(user, password).ok; } catch (e) {
+    if (e.code !== 18) throw e;
 }
-EOF
-
-
-sudo systemctl restart mongod
-# === Secure Configuration (Modify Existing File) ===
-CONF="/etc/mongod.conf"
-echo "🔧 Securing MongoDB configuration: $CONF"
-
-if [ ! -f "$CONF" ]; then
-    echo "❌ $CONF not found!"
-    exit 1
-fi
-
-# Clean old commented/duplicate lines
-sudo sed -i 's/^[#[:space:]]*security:.*$/security:/g' "$CONF"
-sudo sed -i '/^[#[:space:]]*authorization:/d' "$CONF"
-sudo sed -i 's/^[#[:space:]]*setParameter:.*$/setParameter:/g' "$CONF"
-sudo sed -i '/^[#[:space:]]*enableLocalhostAuthBypass:/d' "$CONF"
-
-# Add or update security block
-if ! grep -q "^security:" "$CONF"; then
-    echo -e "\nsecurity:\n  authorization: enabled" | sudo tee -a "$CONF" >/dev/null
-else
-    sudo awk '
-    /^security:/ { print; print "  authorization: enabled"; next }
-    { print }
-    ' "$CONF" | sudo tee "$CONF.tmp" >/dev/null && sudo mv "$CONF.tmp" "$CONF"
-fi
-
-# Add or update setParameter block
-if grep -q "^setParameter:" "$CONF"; then
-    sudo grep -q "enableLocalhostAuthBypass" "$CONF" || \
-        sudo sed -i '/^setParameter:/a\  enableLocalhostAuthBypass: false' "$CONF"
-   
-else
-    echo "" | sudo tee -a "$CONF" >/dev/null
-    echo "setParameter:" | sudo tee -a "$CONF" >/dev/null
-    echo "  enableLocalhostAuthBypass: false" | sudo tee -a "$CONF" >/dev/null
-    
-fi
-
-echo "✅ MongoDB configuration secured successfully."
-sudo systemctl restart mongod
-
-
-
-
-MODULE_DIR="$PROJECT_DIR/modules"
-sudo mkdir -p "$MODULE_DIR"
-unzip -o "$ADDONS/mongodb_module.zip" -d "$MODULE_DIR"
-
-iphp_install
-# === Install PHP MongoDB Extension and Plugin ===
-phpmymongo="$PROJECT_DIR/3rdparty/phpmymongo"
-if [ ! -d "$phpmymongo" ]; then
-    echo "📦 Installing phpmymongo plugin..."
+if (!authenticated) {
+    admin.createUser({user, pwd: password, roles: [{role: 'root', db: 'admin'}]});
+}
+if (!admin.auth(user, password).ok) throw new Error('Admin authentication failed');
+print('Admin authentication verified.');
+JS
+unset ADMIN_PASS
+trap - ERR
+rm -f "$backup"
+mkdir -p "$PROJECT_DIR/modules"
+unzip -o "$ADDONS/mongodb_module.zip" -d "$PROJECT_DIR/modules"
+if [[ ! -d "$PROJECT_DIR/3rdparty/phpmymongo" ]]; then
     install_cp_plugin "$ADDONS/phpmymongo.zip"
 fi
-echo "🎉 MongoDB installation and configuration complete!"
-echo "Admin user: $ADMIN_USER"
-echo "Admin password: $ADMIN_PASS"
-sudo systemctl restart cp
+systemctl restart cp
+echo 'MongoDB installed with authentication enabled and a localhost-only listener.'

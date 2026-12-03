@@ -2665,20 +2665,21 @@ def install_composer(request):
 
 @alogin_required
 def phpmymongos(request):
-    composer_path = '/usr/bin/mongosh'
-
-    if not os.path.exists(composer_path) or not os.access(composer_path, os.X_OK):
-        install_available=False
-    else:
-        install_available=True
-        
-
-    return render(request, 'whm/mongodb.html', {"install_available": install_available})        
+    release = platform.freedesktop_os_release()
+    supported = release.get('ID') == 'debian' and release.get('VERSION_ID') == '12'
+    installed = os.path.isfile('/usr/bin/mongod')
+    return render(request, 'whm/mongodb.html', {
+        "install_available": installed,
+        "mongodb_supported": supported,
+    })
 
 
 
 @alogin_required
 def install_mongodb(request):
+    release = platform.freedesktop_os_release()
+    if release.get('ID') != 'debian' or release.get('VERSION_ID') != '12':
+        return HttpResponse('MongoDB server packages are currently unavailable for Debian 13; no changes made.', status=400)
     try:
        
         

@@ -15,6 +15,12 @@
                         You can start using it from your <strong class="text-decoration-underline">user dashboard</strong>.<br>
                        
                     </div>
+                {% elif not mongodb_supported %}
+                    <div class="alert alert-warning" role="alert">
+                        MongoDB server packages are currently available from MongoDB's official
+                        repository for Debian 12 only. Installation on Debian 13 is unavailable;
+                        packages for another Debian release will not be installed.
+                    </div>
                 {% else %}
                     <div class="alert alert-danger rounded-3 py-3 px-4 mx-auto" role="alert" style="max-width: 500px;">
                         MongoDB is not installed yet.
@@ -53,7 +59,7 @@
 
 
 <script>
-document.getElementById('save').addEventListener('click', function (event) {
+document.getElementById('save')?.addEventListener('click', function (event) {
     event.preventDefault();
     install_soft();
 });
