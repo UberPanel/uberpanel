@@ -21,6 +21,11 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
   instead of ifconfig.me.
 - Mail configs use the server's own hostname (upstream shipped the author's hostname).
 
+### Fixed
+- Mail delivery on Debian 13 (Dovecot 2.4): Postfix now delivers through Dovecot LMTP
+  instead of the `deliver` pipe, which could not read the TLS key as `vmail`.
+- DNS on Debian 13 (PowerDNS 4.9): add the `domains.options`/`catalog` columns.
+
 ### Removed
 - RainLoop webmail (Roundcube only).
 

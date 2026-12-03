@@ -198,7 +198,9 @@ ADD UNIQUE INDEX uniq_userid (userid);
 
 mysql -u "$DB_USER" "$DB_NAME" -e "$SQL26" > /dev/null 2>&1
 
-mysql -u "$DB_USER" "$DB_NAME" -e "ALTER TABLE domains ADD COLUMN catalog VARCHAR(40) DEFAULT NULL;" > /dev/null 2>&1
+# PowerDNS 4.7+ (Debian 12 ships 4.7, Debian 13 ships 4.9) reads domains.options and domains.catalog
+mysql -u "$DB_USER" "$DB_NAME" -e "ALTER TABLE domains ADD COLUMN IF NOT EXISTS options VARCHAR(64000) DEFAULT NULL;" > /dev/null 2>&1
+mysql -u "$DB_USER" "$DB_NAME" -e "ALTER TABLE domains ADD COLUMN IF NOT EXISTS catalog VARCHAR(255) DEFAULT NULL;" > /dev/null 2>&1
 
 SQL_INSERT5="INSERT INTO \`app_settings\` (\`id\`, \`setting_key\`, \`setting_value\`, \`type\`, \`updated_at\`) VALUES
 (5, 'auto_restart_litespeed', '1', 'integer', '2026-03-01 10:29:31');"

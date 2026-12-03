@@ -90,7 +90,7 @@ install_packages() {
   echo "pdns-backend-mysql pdns-backend-mysql/dbconfig-install boolean false" | debconf-set-selections
   apt-get update -q
   apt-get -y -q -o Dpkg::Options::=--force-confold upgrade
-  apt_install ca-certificates curl wget gnupg unzip zip tar xz-utils rsync cron acl sudo openssl \
+  apt_install ca-certificates curl wget gnupg unzip zip tar xz-utils rsync cron acl sudo openssl bind9-dnsutils \
     lsb-release procps psmisc iproute2 quota libwww-perl ufw \
     python3 python3-venv python3-dev python3-pip build-essential pkg-config \
     default-libmysqlclient-dev libmariadb-dev-compat \
