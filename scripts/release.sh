@@ -30,8 +30,10 @@ newer "$VER" "$CUR" || die "$VER is not newer than current VERSION $CUR"
 
 [[ "$(git rev-parse --abbrev-ref HEAD)" == main ]] || die "not on main"
 [[ -z "$(git status --porcelain)" ]] || die "working tree not clean"
-git fetch -q origin main
-[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || die "main is not in sync with origin/main"
+if [[ "$DRY" != "--dry-run" ]]; then
+  git fetch -q origin main
+  [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || die "main is not in sync with origin/main"
+fi
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists"
 grep -q "^## \[$VER\]" CHANGELOG.md || die "CHANGELOG.md has no '## [$VER]' section"
 [[ -f "$KEY" ]] || die "signing key not found: $KEY"
