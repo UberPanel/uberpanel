@@ -144,6 +144,7 @@ def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root'):
         php_body = stdout[header_end + 4:]  # keep as bytes
         
         location = None
+        status = None
         django_response = None
         
         # Parse all headers first
@@ -153,6 +154,9 @@ def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root'):
                 key = key.strip()
                 value = value.strip()
                 
+                if key.lower() == "status":
+                    status = int(value.split()[0])
+
                 # Store location for later use
                 if key.lower() == "location":
                     location = value
@@ -172,7 +176,7 @@ def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root'):
                         if not base_dir.endswith('/'):
                             base_dir += '/'
                         location = base_dir + location
-                    elif location.startswith('/') and app_base and not location.startswith(prefix):
+                    elif location.startswith('/') and location != '/' and app_base and not location.startswith(prefix):
                         location = f'{prefix}{location}'
 
                     if not location.startswith(('http://', 'https://')):
@@ -182,9 +186,11 @@ def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root'):
         if location:
             # For redirects, create a redirect response
             django_response = HttpResponseRedirect(location)
+            if status is not None:
+                django_response.status_code = status
         else:
             # For regular responses, create a normal response with body
-            django_response = HttpResponse(content=php_body)
+            django_response = HttpResponse(content=php_body, status=status or 200)
         
         # Apply all headers including cookies to the response
         for line in php_headers_raw.split("\r\n"):
@@ -227,7 +233,7 @@ def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root'):
                             httponly="httponly" in options,
                             samesite=options.get("samesite", 'Lax')
                         )
-                elif key.lower() != "location":  # Don't set Location header on response
+                elif key.lower() not in ("location", "status"):  # Don't set Location header on response
                     django_response[key] = value
         
         return django_response

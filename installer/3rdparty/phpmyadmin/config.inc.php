@@ -12,7 +12,7 @@ $cfg['Servers'][$i]['AllowNoPassword'] = false;
 $cfg['Servers'][$i]['auth_type'] = 'signon';
 $cfg['Servers'][$i]['SignonSession'] = 'SignonSession';
 $cfg['Servers'][$i]['SignonURL'] = 'auto_login.php';
-$cfg['Servers'][$i]['LogoutURL'] = "auto_login.php?logout=$_SESSION[PMA_PORT]";
+$cfg['Servers'][$i]['LogoutURL'] = 'auto_login.php?logout=1';
 $cfg['Servers'][$i]['hide_db'] = 'panel';
 
 $cfg['UploadDir'] = '';

@@ -337,6 +337,7 @@ install_webapps() {
 
   rm -rf "$PANEL_DIR/3rdparty/olsapp"
   cp -r "$INST/3rdparty/olsapp" "$PANEL_DIR/3rdparty/olsapp"
+  install -m 0644 "$INST/3rdparty/sso_client.php" "$PANEL_DIR/3rdparty/sso_client.php"
   for app in phpmyadmin roundcube; do
     local cf="$PANEL_DIR/3rdparty/$app/plugin_$app.conf"
     [[ -f "$cf" ]] && cp "$cf" "$PANEL_DIR/plugin/$app.conf"

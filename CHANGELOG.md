@@ -5,6 +5,9 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Security
+- Replace Roundcube credential cookies and phpMyAdmin credential URLs with one-minute, purpose-bound, single-use server-side tickets redeemed over verified loopback TLS. Fix phpMyAdmin logout redirects; preserve PHP rejection status codes and clear legacy credential cookies/configuration on upgrades.
+
 ### Changed
 - Replace upstream UI branding with UberPanel, original SVG artwork, and a local About page retaining GPL/upstream attribution. Preserve custom branding, compatibility paths and CLI alias; refresh the login MOTD on upgrades.
 

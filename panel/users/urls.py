@@ -1,7 +1,10 @@
 from django.urls import path
 from .views import *
 from . import views
+from .app_sso import redeem
+
 urlpatterns = [
+    path("internal/sso/redeem/", redeem, name="app-sso-redeem"),
     path("about/", views.about, name="about"),
     path('', home, name='users-home'),
     path('profile/', profile, name='users-profile'),

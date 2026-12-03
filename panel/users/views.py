@@ -2407,56 +2407,16 @@ def backup_list(request, id=None):
 @login_required
 @admincheck
 def phpmyadmin_view(request):
-    """
-    Redirect users to the phpMyAdmin URL using the base URL without the port.
-    """
-    # Get the full URL of the current request (e.g., "http://example.com:8001/")
-    full_url = request.build_absolute_uri('/')
-    current_port = request.META.get('SERVER_PORT')
-    
-    # Parse the URL to extract the scheme and hostname
-    parsed_url = urlparse(full_url)
-    scheme = parsed_url.scheme  # "http" or "https"
-    hostname = parsed_url.hostname  # "example.com"
-    
-    # Construct the phpMyAdmin URL (e.g., "http://example.com/phpmyadmin")
-    phpmyadmin_base_url = f"{scheme}://{hostname}/phpmyadmin"
-    sport=f"{scheme}://{hostname}:{current_port}"
-    
-    
-    
-   
-    # The shared phpMyAdmin login is normally created with the first database; create it on demand.
+    from .app_sso import issue
     if not os.path.exists(os.path.join(settings.BASE_DIR, 'etc', f"phpmyadmin_{request.user.username}")):
         create_database_common_user(request.user.username)
-    db_password = get_phpmyadmin_password(request.user.username)
-    
-    
-   
-    json_data = {"user": request.user.username, "pass": db_password, "port": sport}
-    encrypted_json = encode_json_to_base64(json_data)
+    ticket = issue('phpmyadmin', request.user.username, get_phpmyadmin_password(request.user.username))
+    path = '/3rdparty/phpmyadmin' if is_standalone() else '/phpmyadmin'
+    response = redirect(f'{path}/auto_login.php?sso_token={ticket}')
+    response['Cache-Control'] = 'no-store'
+    response['Referrer-Policy'] = 'no-referrer'
+    return response
 
-
-
-
-    
-    try:
-        # Generate a phpMyAdmin session
-        #session_id = generate_phpmyadmin_session(phpmyadmin_base_url, db_username, db_password)
-        
-        # Construct the phpMyAdmin URL with the session ID
-        if is_standalone():
-            phpmyadmin_url = f"/3rdparty/phpmyadmin/auto_login.php?password={encrypted_json}"
-        else:
-            phpmyadmin_url = f"/phpmyadmin/auto_login.php?password={encrypted_json}"
-            
-        
-        # Redirect the user to phpMyAdmin
-        return redirect(phpmyadmin_url)
-    except Exception as e:
-        # Handle errors
-        return HttpResponse(f"Error: {str(e)}", status=500)
-        
 @login_required
 @admincheck
 def softaculous_view(request):
@@ -3123,7 +3083,8 @@ def fatch_php_ini_u(request):
 def web_server(request, php_file):
     custom_cookies = get_custom_cookies(request, prefix="CUSTOMCOOK_")
     for header_name, header_value in custom_cookies.items():
-        request.META[header_name] = header_value
+        if header_name not in ('HTTP_AUTOLOGINUSER', 'HTTP_AUTOLOGINPASS'):
+            request.META[header_name] = header_value
 
     plugin_name = None
     try:
@@ -3267,35 +3228,22 @@ def webmail_service(request, email):
    
     plugin_list = []
     if request.method == 'POST':
-        plugin_item = request.POST.get('plugin_name')
-        headers = get_plugin_headers(plugin_item)
-
-        # Replace placeholders in headers
-        replaced_headers = {}
-        for key, val in headers.items():
-            val = val.replace('%email%', email)
-            val = val.replace('%email_password%', passw)
-            replaced_headers[key] = val
-        
-        auto_login_url = get_plugin_config_value('auto_login_url', plugin_item)
-        if not auto_login_url:
-            auto_login_url = get_plugin_config_value('url', plugin_item)
-            
-        if auto_login_url:
-            response = redirect(auto_login_url)
-      
-
-        prefix = "CUSTOMCOOK_"
-        for cookie_name, cookie_value in replaced_headers.items():
-            response.set_cookie(
-                prefix + cookie_name,
-                cookie_value,
-                httponly=True,
-                secure=True,
-                samesite='Lax',
-            )
+        from .app_sso import issue
+        if request.POST.get('plugin_name') != 'roundcube' or 'roundcube' not in plugin_names:
+            return HttpResponse('Unsupported mail application.', status=400)
+        url = get_plugin_config_value('url', 'roundcube')
+        if not url or not url.startswith('/') or url.startswith('//'):
+            return HttpResponse('Invalid mail application configuration.', status=400)
+        if auto_login_is_enable:
+            ticket = issue('roundcube', email, passw)
+            response = redirect(url + '?_task=login&sso_token=' + ticket)
+        else:
+            response = redirect(url)
+        for name in ('CUSTOMCOOK_HTTP_AUTOLOGINUSER', 'CUSTOMCOOK_HTTP_AUTOLOGINPASS'):
+            response.delete_cookie(name, samesite='Lax')
+        response['Cache-Control'] = 'no-store'
+        response['Referrer-Policy'] = 'no-referrer'
         return response
-            
 
     for plugin_name in plugin_names:
         icon = get_plugin_config_value('icon', plugin_name)

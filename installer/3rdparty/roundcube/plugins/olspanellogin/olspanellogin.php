@@ -1,52 +1,44 @@
 <?php
-
-/**
- * OLSPanel Roundcube Auto-Login Plugin
- * Authenticates user based on PHP session data set before accessing Roundcube.
- */
+/** UberPanel ticket login. The plugin identifier stays compatible with existing configs. */
 class olspanellogin extends rcube_plugin
 {
-	 public $task = 'login';
+    public $task = 'login';
+    private $credentials = null;
 
-  function init()
-  { 
-	 if (isset($_GET['_task']) && $_GET['_task'] === 'login' && empty($_POST['_user'])) {
-
-		 $rcmail = rcmail::get_instance();
-            $rcmail->logout_actions();
-            $rcmail->kill_session();
+    function init()
+    {
+        $ticket = $_GET['sso_token'] ?? '';
+        if ($ticket === '') {
+            return;
         }
-		
-    $this->add_hook('startup', array($this, 'startup'));
-	
+        header('Cache-Control: no-store');
+        header('Referrer-Policy: no-referrer');
+        require_once dirname(__DIR__, 3) . '/sso_client.php';
+        $this->credentials = uberpanel_redeem_sso($ticket, 'roundcube');
+        if ($this->credentials === null) {
+            http_response_code(403);
+            exit('Invalid or expired sign-on ticket. Open webmail from UberPanel again.');
+        }
+        $rcmail = rcmail::get_instance();
+        $rcmail->logout_actions();
+        $rcmail->kill_session();
+        $this->add_hook('startup', [$this, 'startup']);
+        $this->add_hook('authenticate', [$this, 'authenticate']);
+    }
 
-    $this->add_hook('authenticate', array($this, 'authenticate'));
-	 
-  } 
+    function startup($args)
+    {
+        $args['action'] = 'login';
+        return $args;
+    }
 
-  function startup($args)
-  {
-    $rcmail = rcmail::get_instance();
-	
-    if (empty($_SESSION['user_id']) )
-      $args['action'] = 'login';
-    return $args;
-  }
-
-  function authenticate($args)
-  {
-	 if(empty($_POST['_user'])){
-    $args['user'] = $_SERVER['HTTP_AUTOLOGINUSER'];
-    $args['pass'] = $_SERVER['HTTP_AUTOLOGINPASS'];
-	 
-    $args['host'] = 'localhost';
-	
-	 }
-	 
-    return $args;
-  }
+    function authenticate($args)
+    {
+        $args['user'] = $this->credentials['username'];
+        $args['pass'] = $this->credentials['password'];
+        $args['host'] = 'localhost';
+        $args['cookiecheck'] = false;
+        $args['valid'] = true;
+        return $args;
+    }
 }
-	
-
-
-?>
