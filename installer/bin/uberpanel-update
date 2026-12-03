@@ -325,19 +325,71 @@ def health_check(timeout=90):
     raise UpdateError(f"panel did not come back healthy: {last}")
 
 
+def list_backups(bdir):
+    """Panel backups, oldest first (by mtime; names sort by version, not time)."""
+    if not os.path.isdir(bdir):
+        return []
+    files = [os.path.join(bdir, f) for f in os.listdir(bdir)
+             if f.startswith("panel-") and f.endswith(".tar.gz")]
+    return sorted(files, key=os.path.getmtime)
+
+
 def backup(pdir, version):
     bdir = os.path.join(STATE, "backups")
     os.makedirs(bdir, mode=0o700, exist_ok=True)
     path = os.path.join(bdir, f"panel-{version}-{time.strftime('%Y%m%d%H%M%S')}.tar.gz")
     run(["tar", "--exclude=__pycache__", "-czf", path, "-C", pdir, "."])
-    olds = sorted(f for f in os.listdir(bdir) if f.startswith("panel-"))
+    olds = list_backups(bdir)
     for old in olds[:-KEEP_BACKUPS]:
-        os.remove(os.path.join(bdir, old))
+        os.remove(old)
+        shutil.rmtree(old + ".sys", ignore_errors=True)
     return path
+
+
+def system_files(root):
+    """Absolute paths install_system_files() will overwrite."""
+    paths = ["/usr/local/sbin/uberpanel-update", SIGNERS]
+    unit_dir = os.path.join(root, "installer/systemd")
+    if os.path.isdir(unit_dir):
+        paths += [os.path.join("/etc/systemd/system", u) for u in sorted(os.listdir(unit_dir))
+                  if u.endswith((".service", ".timer"))]
+    return paths
+
+
+def backup_system_files(root, bpath):
+    """Save files we are about to overwrite next to the panel backup (missing ones are recorded)."""
+    sdir = bpath + ".sys"
+    os.makedirs(sdir, mode=0o700, exist_ok=True)
+    manifest = {}
+    for i, f in enumerate(system_files(root)):
+        if os.path.isfile(f):
+            shutil.copy2(f, os.path.join(sdir, str(i)))
+            manifest[f] = str(i)
+        else:
+            manifest[f] = None
+    with open(os.path.join(sdir, "manifest.json"), "w") as fh:
+        json.dump(manifest, fh)
+
+
+def restore_system_files(bpath):
+    sdir = bpath + ".sys"
+    try:
+        with open(os.path.join(sdir, "manifest.json")) as fh:
+            manifest = json.load(fh)
+    except FileNotFoundError:
+        return
+    for f, saved in manifest.items():
+        if saved is None:
+            if os.path.isfile(f):
+                os.remove(f)
+        else:
+            shutil.copy2(os.path.join(sdir, saved), f)
+    run(["systemctl", "daemon-reload"])
 
 
 def restore(path, pdir):
     log(f"restoring {path}")
+    restore_system_files(path)
     with tempfile.TemporaryDirectory(dir=STATE) as tmp:
         run(["tar", "-xzf", path, "-C", tmp])
         run(["rsync", "-a", "--delete", "--exclude", "__pycache__/", tmp + "/", pdir + "/"])
@@ -374,6 +426,7 @@ def do_install(conf, version=None, force=False):
 
         log(f"updating {current} -> {version}")
         bpath = backup(pdir, current)
+        backup_system_files(root, bpath)
         try:
             rsync_panel(os.path.join(root, "panel"), pdir)
             shutil.copy2(os.path.join(root, "VERSION"), os.path.join(pdir, "VERSION"))
@@ -447,11 +500,10 @@ def main(argv):
                     else:
                         log(f"{latest} is a new major version; install it manually")
             elif cmd == "rollback":
-                bdir = os.path.join(STATE, "backups")
-                backups = sorted(os.listdir(bdir)) if os.path.isdir(bdir) else []
+                backups = list_backups(os.path.join(STATE, "backups"))
                 if not backups:
                     raise UpdateError("no backups")
-                restore(os.path.join(bdir, backups[-1]), panel_dir())
+                restore(backups[-1], panel_dir())
                 health_check()
             else:
                 print(__doc__)
