@@ -296,19 +296,19 @@ def install_target_server(server_type, log):
 
     if not server_component_installed("repo"):
         commands.append((
-            "curl -fsSL https://olspanel.com/repo-files/repo.sh | bash",
+            "bash /usr/local/olspanel/mypanel/scripts/litespeed-repo.sh",
             "Configure OLSPanel repository",
         ))
 
     if not server_component_installed("ol_php"):
         commands.append((
-            "curl -fsSL https://olspanel.com/extra/install_ol_php.sh | bash",
+            "bash /usr/local/olspanel/mypanel/scripts/install_ol_php.sh",
             "Install OLSPanel PHP",
         ))
 
     if not server_component_installed("apache"):
         commands.append((
-            "curl -fsSL https://olspanel.com/extra/install-apache.sh | bash",
+            "bash /usr/local/olspanel/mypanel/scripts/install-apache.sh",
             "Install Apache",
         ))
 
@@ -350,7 +350,7 @@ def start_server_conversion(server_type, output_queue):
 
         if not app_result.get("success"):
             raise RuntimeError("Application configuration conversion failed.")
-        #run_install_command(f"curl -sSL https://olspanel.com/extra/kill_port.sh | sudo bash -s -- 80 443", "Kill ports..", log)
+
         log("Switching web-server services...")
         switch_web_server_services(server_type, log)
 
@@ -358,7 +358,7 @@ def start_server_conversion(server_type, output_queue):
 
         if str(result).startswith("Error:"):
             raise RuntimeError(result)
-        run_install_command(f"curl -fsSL https://olspanel.com/extra/update-acme-reloadcmd.sh | bash -s -- {server_type}", "Updating acme..", log)
+        run_install_command(f"bash /usr/local/olspanel/mypanel/scripts/update-acme-reloadcmd.sh {server_type}", "Updating acme..", log)
         log(f"Domains processed: {domain_result.get('total', 0)}")
         log(f"Apps processed: {app_result.get('total', 0)}")
         log(f"SUCCESS: Server type switched to {server_type}.")
@@ -600,8 +600,7 @@ def wait_for_ports_free(timeout=15, log=None):
             "-o",
             "pipefail",
             "-c",
-            "curl -fsSL https://olspanel.com/extra/kill_port.sh "
-            "| bash -s -- 80 443",
+"bash /usr/local/olspanel/mypanel/scripts/kill_port.sh 80 443",
         ],
         capture_output=True,
         text=True,

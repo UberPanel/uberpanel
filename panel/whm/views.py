@@ -2836,15 +2836,9 @@ def install_php_modules(request):
             yield f"📁 Using binary: {binf}\n"
             yield f"⚙️ Using INI: {ini}\n\n"
 
-            script_url = "https://olspanel.com/extra/php_modules.sh"
-            script_path = f"{settings.BASE_DIR.parent}/php_modules.sh"
+            script_path = os.path.join(settings.BASE_DIR, "scripts", "php_modules.sh")
 
             try:
-                # Download script
-                yield "Downloading installer script...\n"
-                subprocess.run(["wget", "-O", script_path, script_url], check=True)
-                subprocess.run(["chmod", "+x", script_path], check=True)
-                subprocess.run(["sed", "-i", "s/\r$//", script_path], check=True)
 
                 # Run the script and stream stdout
                 yield "\n🚀 Running module installer...\n\n"

@@ -109,12 +109,7 @@ install_packages() {
 
 install_litespeed() {
   step "Installing OpenLiteSpeed and LSPHP (official LiteSpeed repository)"
-  install -m 0644 "$INST/keys/lst_repo.gpg" /usr/share/keyrings/uberpanel-litespeed.gpg
-  install -m 0644 "$INST/keys/lst_debian_repo.gpg" /usr/share/keyrings/uberpanel-litespeed-legacy.gpg
-  cat > /etc/apt/sources.list.d/litespeed.list <<EOF
-deb [signed-by=/usr/share/keyrings/uberpanel-litespeed.gpg,/usr/share/keyrings/uberpanel-litespeed-legacy.gpg] http://rpms.litespeedtech.com/debian/ $CODENAME main
-EOF
-  apt-get update -q
+  bash "$SRC/panel/scripts/litespeed-repo.sh"
   apt_install openlitespeed
   local v pkgs ini mm
   for v in $LSPHP_VERSIONS; do

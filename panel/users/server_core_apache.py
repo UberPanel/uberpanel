@@ -2168,7 +2168,7 @@ def manage_php_extension(php_version, extension, action):
         if os_name in ["ubuntu", "debian"]:
             # Add LiteSpeed repo only for lsphp packages (optional: skip for system php)
             if not php_version.startswith('cgi'):
-                repo_cmd = "wget -O - https://olspanel.com/repo-files/repo.sh | sudo bash"
+                repo_cmd = "bash /usr/local/olspanel/mypanel/scripts/litespeed-repo.sh"
                 subprocess.run(repo_cmd, shell=True, check=True)
                 run_package_update_me()
             install_command = "apt-get"
