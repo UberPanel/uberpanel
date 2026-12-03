@@ -55,7 +55,6 @@ USER_AGENT = "uberpanel-update"
 # Paths inside the panel dir that hold server state and are never replaced.
 RUNTIME_EXCLUDES = [
     "/etc/", "/media/", "/modules/", "/db.sqlite3", "/cert.pem", "/key.pem",
-    "__pycache__/",
 ]
 # Shipped files inside etc/ that are always refreshed from the release.
 ETC_SHIPPED = ["html/", "install_node_versions.sh", "restart_node_app.sh", "plugins.json"]
@@ -246,7 +245,8 @@ def safe_extract(tarpath, dest, top):
 
 # ---------------------------------------------------------------- apply
 def rsync_panel(src_panel, dst):
-    cmd = ["rsync", "-a", "--delete", "--chown=root:root"]
+    # "-p": perishable, so dirs left holding only __pycache__ can still be deleted
+    cmd = ["rsync", "-a", "--delete", "--chown=root:root", "--filter", "-p __pycache__/"]
     for ex in RUNTIME_EXCLUDES:
         cmd += ["--exclude", ex]
     run(cmd + [src_panel.rstrip("/") + "/", dst.rstrip("/") + "/"])
@@ -392,7 +392,7 @@ def restore(path, pdir):
     restore_system_files(path)
     with tempfile.TemporaryDirectory(dir=STATE) as tmp:
         run(["tar", "-xzf", path, "-C", tmp])
-        run(["rsync", "-a", "--delete", "--exclude", "__pycache__/", tmp + "/", pdir + "/"])
+        run(["rsync", "-a", "--delete", "--filter", "-p __pycache__/", tmp + "/", pdir + "/"])
     req = os.path.join(pdir, "requirements.txt")
     if os.path.isfile(req):
         run([f"{VENV}/bin/pip", "install", "-q", "--disable-pip-version-check", "-r", req])
