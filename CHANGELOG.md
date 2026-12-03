@@ -5,6 +5,11 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Removed
+- Disable ImunifyAV because its proprietary packages and default cloud data sharing
+  conflict with project requirements. Hook 0005 disables existing integration,
+  services and scheduled jobs while retaining installed packages and scan data.
+
 ### Fixed
 - MongoDB add-on uses MongoDB's official signed-by 8.0 repository on Debian 12,
   rejects unavailable Debian 13 server packages before modifying the system, and
@@ -17,7 +22,7 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 - No code path downloads from olspanel.com any more (`scripts/check.sh` now fails on it).
   PostgreSQL/MongoDB add-ons use Debian's php-pgsql/php-mongodb and shipped module zips;
-  ImunifyAV runs CloudLinux's official deploy script; admin menu links point to UberPanel.
+  admin menu links point to UberPanel.
 - Removed: Softaculous (proprietary) and CSF (discontinued upstream; UFW is used).
 
 - Open-source `userlimit` (systemd slice CPUQuota/MemoryMax) and `node-launcher`

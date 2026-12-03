@@ -2607,31 +2607,16 @@ def node_module_load(request):
     
 @alogin_required
 def imunifyfav_whm(request):
-    alt_path = "/usr/bin/imunify-antivirus"
-    if os.path.exists(alt_path):
-        install_available=True
-    else:
-        install_available=False
-        
+    return render(request, 'whm/imunifyfav.html')
 
-    return render(request, 'whm/imunifyfav.html', {"install_available": install_available})
 
-@alogin_required  # or use your custom @alogin_required
+@alogin_required
 def install_imunifyfav(request):
-    """
-    Django view to trigger ImunifyAV installation and return JSON result
-    """
-    try:
-        message = install_imunifyfav_now()
-        response_data = {
-            "status": "success" if "successfully" in message else "error",
-            "message": message,
-        }
-        return JsonResponse(response_data, status=200)
+    return JsonResponse({
+        "status": "error",
+        "message": "ImunifyAV is disabled: proprietary packages and cloud data sharing are not supported.",
+    }, status=410)
 
-    except Exception as e:
-        logger.error(f"Install ImunifyAV failed: {e}")
-        return JsonResponse({"status": "error", "message": str(e)}, status=200) 
 
 @alogin_required
 def composer_whm(request):

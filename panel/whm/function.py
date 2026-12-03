@@ -89,14 +89,8 @@ def install_olsapp_now():
 
 
 def install_imunifyfav_now():
-    """Install ImunifyAV via CloudLinux's official deploy script (wrapper shipped in panel/scripts)."""
-    script = os.path.join(settings.BASE_DIR, "scripts", "imunifyfav.sh")
-    try:
-        subprocess.run(["bash", script], check=True, cwd=str(settings.BASE_DIR.parent))
-        return "imunifyfav has been successfully installed."
-    except subprocess.CalledProcessError as e:
-        logger.error(f"ImunifyAV install failed: {e}")
-        return f"An error occurred during the ImunifyAV installation: {e}"
+    """Compatibility entry point; this proprietary add-on is disabled."""
+    return "ImunifyAV is disabled: proprietary packages and cloud data sharing are not supported."
 
 
 def download_softaculous_pkg():
