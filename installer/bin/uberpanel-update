@@ -383,6 +383,10 @@ def restore_system_files(bpath):
     for f, saved in manifest.items():
         if saved is None:
             if os.path.isfile(f):
+                if f.startswith("/etc/systemd/system/"):
+                    # unit was introduced by the failed release: undo its enablement too
+                    subprocess.run(["systemctl", "disable", "--now", os.path.basename(f)],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 os.remove(f)
         else:
             shutil.copy2(os.path.join(sdir, saved), f)

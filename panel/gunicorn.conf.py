@@ -2,6 +2,7 @@
 # Serves the Django panel over TLS on the port stored in /etc/olspanel/port.
 import multiprocessing
 import os
+import socket
 
 ETC = "/etc/olspanel"
 
@@ -15,7 +16,21 @@ def _read(name, default=None):
 
 
 port = _read("port", "4179")
-bind = [f"0.0.0.0:{port}", f"[::]:{port}"]
+
+
+def _bind_addresses(port):
+    """One dual-stack [::] socket serves IPv4 and IPv6; binding 0.0.0.0 as well
+    collides on Linux (bindv6only=0). Fall back to IPv4 when IPv6 is disabled."""
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as s:
+            s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+            s.bind(("::", 0))
+        return [f"[::]:{port}"]
+    except OSError:
+        return [f"0.0.0.0:{port}"]
+
+
+bind = _bind_addresses(port)
 certfile = os.path.join(ETC, "cert.pem")
 keyfile = os.path.join(ETC, "key.pem")
 
