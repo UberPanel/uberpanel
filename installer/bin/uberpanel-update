@@ -403,12 +403,12 @@ def restore(path, pdir):
 
 def adopt_legacy_schema(pdir):
     """The `users` tables were created by installer/panel_db.sql, not by migrations.
-    On databases where no `users` migration is recorded yet (fresh imports and
-    servers converted from OLSPanel), mark the ones the SQL already covers as applied."""
+    Fresh imports record none of them and OLSPanel servers stop at 0004, so if
+    0005 isn't recorded, mark everything up to it as applied (never unapplies)."""
     out = subprocess.run([f"{VENV}/bin/python", os.path.join(pdir, "manage.py"),
                           "showmigrations", "users", "--plan"],
                          cwd=pdir, capture_output=True, text=True, check=True).stdout
-    if "[X]" not in out:
+    if not re.search(rf"\[X\]\s+users\.{LEGACY_USERS_MIGRATION}_", out):
         manage(pdir, "migrate", "users", LEGACY_USERS_MIGRATION, "--fake", "--noinput")
 
 
