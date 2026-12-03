@@ -1,0 +1,16 @@
+Uberpanel
+Copyright (C) 2026 administrakt0r and contributors
+
+Uberpanel is a fork of OLSPanel by osmanfc
+  https://github.com/osmanfc/olspanel  —  https://olspanel.com
+OLSPanel is distributed under the GNU General Public License v3.0
+(per https://olspanel.com/terms). Original copyright remains with its authors.
+
+This fork is maintained independently and is not affiliated with or
+endorsed by the OLSPanel project. Modifications made in this fork are
+recorded in the git history and are licensed under GPL-3.0 as well.
+
+Not included from upstream:
+  - olspanelcp, userlimit, node-launcher (closed-source binaries)
+  - license/marketplace/notice services from cp.olspanel.com
+  - Softaculous (proprietary)
