@@ -1,3 +1,4 @@
+from users.panel_mode import is_standalone
 import os
 import subprocess
 from django.shortcuts import render
@@ -529,10 +530,9 @@ def get_single_listener_port_litespeed():
 
 
 def get_single_listener_port():
-    binary_path = "/usr/local/bin/olspanelcp"
     port_file = "/etc/olspanel/port"
 
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         if os.path.isfile(port_file):
             with open(port_file, "r") as f:
                 return f.read().strip()  # remove newline/spaces
@@ -1726,10 +1726,9 @@ def update_service_ports_litespeed(service_files, old_port, new_port):
 
 
 def update_service_ports(service_files, old_port, new_port):
-    binary_path = "/usr/local/bin/olspanelcp"
     port_file = "/etc/olspanel/port"
 
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
 
         if not os.path.isfile(port_file):
             raise FileNotFoundError(f"Port file not found: {port_file}")
@@ -1909,52 +1908,40 @@ def get_current_ssh_port():
 
 
 def panel_ssl_do(port, domain=None):
-    
-    service_file = "/etc/systemd/system/cp.service"
-    python_path = "/usr/bin/python3"
-    django_root = settings.BASE_DIR
-    manage_py_path = os.path.join(django_root, "manage.py")
-    
-
+    """Point the panel's TLS listener at a Let's Encrypt cert (or back to the
+    self-signed one). gunicorn reads /etc/olspanel/{cert,key}.pem, so we swap
+    those as symlinks and restart cp; the systemd unit is never rewritten."""
+    etc = "/etc/olspanel"
+    cert_link, key_link = os.path.join(etc, "cert.pem"), os.path.join(etc, "key.pem")
     try:
-        # Decide on the command based on whether cert_file is provided
         if domain:
-            cert_file=f"/etc/letsencrypt/live/{domain}/cert.pem"
-            key_file=f"/etc/letsencrypt/live/{domain}/privkey.pem"
-            # SSL enabled
-            new_exec_start = (
-                f"ExecStart={python_path} {manage_py_path} runsslserver 0.0.0.0:{port} "
-                f"--cert {cert_file} --key {key_file}\n"
-            )
+            if not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", domain):
+                raise ValueError("invalid domain")
+            live = f"/etc/letsencrypt/live/{domain}"
+            cert_src, key_src = f"{live}/fullchain.pem", f"{live}/privkey.pem"
+            if not (os.path.isfile(cert_src) and os.path.isfile(key_src)):
+                raise FileNotFoundError(f"certificate for {domain} not found")
+            for link, src in ((cert_link, cert_src), (key_link, key_src)):
+                # keep the generated self-signed pair so it can be restored
+                if os.path.isfile(link) and not os.path.islink(link):
+                    os.replace(link, link + ".selfsigned")
+                tmp = link + ".new"
+                if os.path.lexists(tmp):
+                    os.remove(tmp)
+                os.symlink(src, tmp)
+                os.replace(tmp, link)
         else:
-            # No SSL
-            new_exec_start = (
-                f"ExecStart={python_path} {manage_py_path} runserver 0.0.0.0:{port}\n"
-            )
-
-        # Read the current service file
-        with open(service_file, "r") as file:
-            lines = file.readlines()
-
-        # Update the ExecStart line
-        updated_lines = [
-            re.sub(r"^ExecStart=.*", new_exec_start, line) if line.startswith("ExecStart=") else line
-            for line in lines
-        ]
-
-        # Write the updated content back to the file
-        with open(service_file, "w") as file:
-            file.writelines(updated_lines)
-
-        print(f"Successfully updated {service_file} with {'SSL support' if domain else 'normal server mode'}.")
-
-        # Reload systemd daemon and restart the service
-        subprocess.run(["systemctl", "daemon-reload"], check=True)
+            for link in (cert_link, key_link):
+                backup = link + ".selfsigned"
+                if os.path.islink(link) and os.path.isfile(backup):
+                    os.replace(backup, link)
+        if port:
+            with open(os.path.join(etc, "port"), "w") as fh:
+                fh.write(str(int(port)))
         subprocess.run(["systemctl", "restart", "cp.service"], check=True)
-        print("Systemd daemon reloaded and cp.service restarted successfully.")
-
+        print(f"Panel TLS now uses {'Let’s Encrypt for ' + domain if domain else 'the self-signed certificate'}.")
     except Exception as e:
-        print(f"An error occurred while updating {service_file}: {e}")
+        print(f"An error occurred while updating panel TLS: {e}")
       
       
 def set_api_status(name, status_value):
@@ -2492,58 +2479,9 @@ def generate_password(length=16):
 
 
 
-LICENSE_API_URL = "https://cp.olspanel.com/api/license/status"
-
-
-def verify_license(license_key: str):
-    """
-    Call remote license server and return JSON response
-    """
-
-    try:
-        response = requests.post(
-            LICENSE_API_URL,
-            data={"license_key": license_key},
-            timeout=30
-        )
-
-        return response.json()
-
-    except requests.RequestException as e:
-        return {
-            "status": "error",
-            "message": str(e)
-        }
-
-
-def download_license_file(download_url: str, save_path="/etc/olspanel/license.key"):
-    """
-    Download license file and save locally
-    """
-
-    try:
-        r = requests.get(download_url, timeout=15)
-        r.raise_for_status()
-
-        os.makedirs(os.path.dirname(save_path), exist_ok=True)
-
-        with open(save_path, "wb") as f:
-            f.write(r.content)
-
-        return {
-            "status": "success",
-            "path": save_path
-        }
-
-    except requests.RequestException as e:
-        return {
-            "status": "error",
-            "message": str(e)
-        }
-                
 def restart_cp_command():
     try:
-        subprocess.run("sudo systemctl restart cp", shell=True, check=True)
+        subprocess.run(["systemctl", "restart", "--no-block", "cp"], check=True)
     except Exception as e:
         print(f"CP restart failed: {e}")
 

@@ -31,14 +31,8 @@ from datetime import datetime, timezone as dt_timezone
 logger = CpLogger()
 
 def get_license_status(request):
-    license_key = request.META.get('LICENSE_KEY')
-    license_expire_raw = request.META.get('LICENSE_EXPIRE')
-
-    if not license_key:
-        return "missing"
-
-    if not license_expire_raw:
-        return "invalid"
+    """Uberpanel has no licensing: every feature is always available."""
+    return "active"
 
     try:
         normalized = license_expire_raw.strip().replace('Z', '+00:00')

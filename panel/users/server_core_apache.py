@@ -1,4 +1,5 @@
 # yourapp/utils.py
+from users.panel_mode import is_standalone
 import os
 import subprocess
 import re
@@ -332,10 +333,9 @@ def php_preview_mapping(name):
 
         
 def panel_listener_mapping(action, domain):
-    binary_path = "/usr/local/bin/olspanelcp"
 
     # 🚫 If OLS Panel binary exists → skip everything
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         print("OLS Panel binary found — skipping IPv6 listener setup.")
         return
     try:
@@ -387,10 +387,9 @@ def panel_listener_mapping(action, domain):
 
 
 def panel_virtual_host(domain_name):
-    binary_path = "/usr/local/bin/olspanelcp"
 
     # 🚫 If OLS Panel binary exists → skip everything
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         print("OLS Panel binary found — skipping IPv6 listener setup.")
         return
     
@@ -439,10 +438,9 @@ virtualhost panel_{domain_name} {{
         
 
 def create_panel_vhost_file(domain_name):
-    binary_path = "/usr/local/bin/olspanelcp"
 
     # 🚫 If OLS Panel binary exists → skip everything
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         print("OLS Panel binary found — skipping IPv6 listener setup.")
         return
     # Paths
@@ -486,10 +484,9 @@ def create_panel_vhost_file(domain_name):
         return False
     
 def get_all_panel_domains_and_create_vhosts():
-    binary_path = "/usr/local/bin/olspanelcp"
 
     # 🚫 If OLS Panel binary exists → skip everything
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         print("OLS Panel binary found — skipping IPv6 listener setup.")
         return
         

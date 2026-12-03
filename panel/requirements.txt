@@ -1,0 +1,10 @@
+# Uberpanel runtime deps (installed into /usr/local/uberpanel/venv from PyPI).
+# Django 5.2 is the current LTS (security support until April 2028).
+Django>=5.2,<5.3
+gunicorn>=23,<24
+mysqlclient>=2.2,<3
+bcrypt>=4.2,<6
+pytz>=2024.1
+python-dotenv>=1.0,<2
+requests>=2.32,<3
+social-auth-app-django>=5.4,<6

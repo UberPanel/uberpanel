@@ -1,3 +1,4 @@
+from users.panel_mode import is_standalone
 import requests
 import os
 import stat
@@ -551,8 +552,7 @@ def domain_list(request):
                 break
         domain_list.append(d)
         
-    binary_path = "/usr/local/bin/olspanelcp"
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         domain_pre = False
     else: 
         domain_pre = True
@@ -2442,8 +2442,7 @@ def phpmyadmin_view(request):
         #session_id = generate_phpmyadmin_session(phpmyadmin_base_url, db_username, db_password)
         
         # Construct the phpMyAdmin URL with the session ID
-        binary_path = "/usr/local/bin/olspanelcp"
-        if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+        if is_standalone():
             phpmyadmin_url = f"/3rdparty/phpmyadmin/auto_login.php?password={encrypted_json}"
         else:
             phpmyadmin_url = f"/phpmyadmin/auto_login.php?password={encrypted_json}"
@@ -2511,8 +2510,7 @@ def olsapp_view(request):
 
      
 
-    binary_path = "/usr/local/bin/olspanelcp"
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         alt_path = os.path.join(settings.BASE_DIR, "3rdparty", "olsapp")
     else: 
         alt_path = os.path.join(str(settings.BASE_DIR).rsplit(os.sep, 1)[0], "olsapp")
@@ -2531,8 +2529,7 @@ def olsapp_view(request):
     add_user_and_set_folder_permissions(request.user.username, user_home, olsapp_path)
         
     set_api_status_u("api_status", 1)
-    binary_path = "/usr/local/bin/olspanelcp"
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         olsapp_url = f"/3rdparty/olsapp/index.php?ols_session={encrypted_json}"
     else:    
         olsapp_url = f"/olsapp/index.php?ols_session={encrypted_json}"
@@ -2558,8 +2555,7 @@ def olsapp_more_view(request,view_name,id=None):
 
      
 
-    binary_path = "/usr/local/bin/olspanelcp"
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         alt_path = os.path.join(settings.BASE_DIR, "3rdparty", "olsapp")
     else: 
         alt_path = os.path.join(str(settings.BASE_DIR).rsplit(os.sep, 1)[0], "olsapp")
@@ -2578,8 +2574,7 @@ def olsapp_more_view(request,view_name,id=None):
     add_user_and_set_folder_permissions(request.user.username, user_home, olsapp_path)
         
     set_api_status_u("api_status", 1)
-    binary_path = "/usr/local/bin/olspanelcp"
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         olsapp_url = f"/3rdparty/olsapp/index.php?ols_session={encrypted_json}&view={view_name}"
     else:
         olsapp_url = f"/olsapp/index.php?ols_session={encrypted_json}&view={view_name}"

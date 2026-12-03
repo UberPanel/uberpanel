@@ -25,7 +25,29 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/3.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = str(os.getenv('SECRET_KEY'))
+def _load_secret_key(path="/etc/olspanel/secret_key"):
+    """Per-install secret key. Upstream used the literal string "None" on every
+    server, which made signed sessions forgeable. Generated on first start."""
+    key = os.getenv('SECRET_KEY')
+    if key:
+        return key
+    try:
+        with open(path) as fh:
+            key = fh.read().strip()
+        if key:
+            return key
+    except FileNotFoundError:
+        pass
+    import secrets
+    key = secrets.token_urlsafe(64)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(key + "\n")
+    return key
+
+
+SECRET_KEY = _load_secret_key()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
@@ -55,7 +77,6 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'users.apps.UserConfig',
     'social_django',
-    "sslserver",
     'file_manager.apps.FileManagerConfig',
     'whm.apps.WhmConfig',
     'api.apps.ApiConfig',
@@ -80,7 +101,6 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'users.middleware.LicenseMiddleware.LicenseMiddleware',
 
 ]
 
@@ -129,7 +149,7 @@ db_password = get_db_password('etc/mysqlPassword')
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'panel',
+        'NAME': os.getenv('PANEL_DB_NAME', 'panel'),
         'USER': 'root',
         'PASSWORD': db_password,
         'HOST': '127.0.0.1',  # or '127.0.0.1'
@@ -169,11 +189,10 @@ AUTHENTICATION_BACKENDS = (
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = get_db_password('etc/time.zone') or 'Asia/Dhaka'
+TIME_ZONE = get_db_password('etc/time.zone') or 'UTC'
 
 USE_I18N = True
 
-USE_L10N = True
 
 USE_TZ = False  
 

@@ -1,3 +1,4 @@
+from users.panel_mode import is_standalone
 import requests
 import os
 import stat
@@ -119,8 +120,7 @@ def get_users_plugins_list():
         },
     ])
 
-    binary_path = "/usr/local/bin/olspanelcp"
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         plugin_list.append({
             'name': 'Resource limits',
             'icon': '/media/icon/cpu.svg',
@@ -556,8 +556,7 @@ def get_server_plugins_list():
         
     ])
 
-    binary_path = "/usr/local/bin/olspanelcp"
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         plugin_list.append({
             'name': 'Server switch',
             'icon': '/media/icon/domain.svg',
@@ -846,15 +845,7 @@ def get_advance_plugins_list():
         })
 
         
-    binary_path = "/usr/local/bin/olspanelcp"
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
-        plugin_list.append({
-            'name': 'License',
-            'icon': '/media/icon/license.svg',
-            'url': reverse('license'),
-            'sorder': 0,
-          
-        })
+    if is_standalone():
         plugin_list.append({
             'name': 'Branding',
             'icon': '/media/icon/panel_brand.svg',

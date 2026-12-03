@@ -1,0 +1,24 @@
+[Unit]
+Description=Uberpanel control panel (gunicorn)
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=all
+# The panel manages system services, users and files, so it runs as root
+# exactly like upstream. It is only reachable over TLS on the panel port.
+User=root
+Group=root
+WorkingDirectory=/usr/local/olspanel/mypanel
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=/usr/bin/install -d -m 0750 /var/log/uberpanel
+ExecStart=/usr/local/uberpanel/venv/bin/gunicorn -c /usr/local/olspanel/mypanel/gunicorn.conf.py
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+Restart=always
+RestartSec=5
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

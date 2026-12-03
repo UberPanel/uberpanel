@@ -1,3 +1,4 @@
+from users.panel_mode import is_standalone
 import os
 import zipfile
 import shutil
@@ -262,8 +263,7 @@ def domain_list_all(request):
             domains = domains.filter(userid=user_filter)
 
         # Else: nothing selected, domains = all
-    binary_path = "/usr/local/bin/olspanelcp"
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         domain_pre = False
     else: 
         domain_pre = True
@@ -1865,8 +1865,7 @@ def phpmyadmin_view_admin(request):
     try:
         # Generate a phpMyAdmin session
         #session_id = generate_phpmyadmin_session(phpmyadmin_base_url, db_username, db_password)
-        binary_path = "/usr/local/bin/olspanelcp"
-        if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+        if is_standalone():
             phpmyadmin_url = f"/3rdparty/phpmyadmin/auto_login.php?password={encrypted_json}"
         else:
             phpmyadmin_url = f"/phpmyadmin/auto_login.php?password={encrypted_json}"
@@ -2260,8 +2259,7 @@ def account_details(request,id):
 
 @alogin_required
 def olsapp_whm(request):
-    binary_path = "/usr/local/bin/olspanelcp"
-    if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
+    if is_standalone():
         alt_path = os.path.join(str(settings.BASE_DIR), '3rdparty', "olsapp")
     else:
         alt_path = os.path.join(str(settings.BASE_DIR).rsplit(os.sep, 1)[0], "olsapp")
@@ -3028,102 +3026,41 @@ def install_postgresql(request):
 
 @alogin_required
 def license(request):
-    license_key = request.META.get('LICENSE_KEY')
-    license_type = request.META.get('LICENSE_TYPE')
-    license_ip = request.META.get('LICENSE_IP')
-    license_expire_raw = request.META.get('LICENSE_EXPIRE')
-
-    license_data = {
-        'key': license_key or '',
-        'type': license_type or '',
-        'ip': license_ip or '',
-        'expire_date': None,
-        'status': 'Inactive'
-    }
-
-    if license_key and license_expire_raw:
-        try:
-            normalized = license_expire_raw.strip().replace('Z', '+00:00')
-            expire_date = datetime.fromisoformat(normalized)
-
-            # Force UTC if naive
-            if expire_date.tzinfo is None:
-                expire_date = expire_date.replace(tzinfo=dt_timezone.utc)
-
-            now_time = datetime.now(tz=dt_timezone.utc)  # ✅ pure UTC, no Django tz config
-
-            license_data['expire_date'] = expire_date
-            license_data['status'] = 'Active' if expire_date > now_time else 'Expired'
-
-        except (ValueError, TypeError):
-            license_data['status'] = 'Invalid'
-
-    return render(request, 'whm/license.html', {
-        'license': license_data
-    })
-    
-    
-
-
-
+    """No licensing in Uberpanel; keep the old URL working."""
+    return redirect('/whm/')
 
 
 @alogin_required
 def license_activate(request):
+    return JsonResponse({"status": "error", "message": "Uberpanel does not use licenses."}, status=410)
 
-    server_ip = get_server_ip()
 
-    if request.method != "POST":
-        return JsonResponse({"status": "error", "message": "POST required"})
+def _plugin_catalog():
+    """Local plugin catalog (etc/plugins.json). No remote marketplace."""
+    path = os.path.join(str(settings.BASE_DIR), "etc", "plugins.json")
+    try:
+        with open(path) as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {"plugins": [], "categories": []}
+    server = get_server_type()
+    plugins = [p for p in data.get("plugins", [])
+               if not p.get("server") or server in str(p.get("server")).split(",")]
+    return {"plugins": plugins, "categories": data.get("categories", [])}
 
-    license_key = request.POST.get("license_key")
 
-    if not license_key:
-        return JsonResponse({"status": "error", "message": "License key required"})
+def _local_plugin_source(url):
+    """Only allow plugin sources that live on this server (bundled with the panel)."""
+    if not url:
+        return None
+    if url.startswith("file://"):
+        url = url[len("file://"):]
+    if not os.path.isabs(url):
+        url = os.path.join(str(settings.BASE_DIR), "etc", "plugins", url)
+    real = os.path.realpath(url)
+    allowed = os.path.realpath(os.path.join(str(settings.BASE_DIR), "etc", "plugins")) + os.sep
+    return real if real.startswith(allowed) and os.path.isfile(real) else None
 
-    # 1. verify license
-    result = verify_license(license_key)
-
-    if result.get("status") != "active":
-        return JsonResponse(result, status=400)
-
-    license_ip = result.get("ip")
-
-    # 🚨 2. IP MISMATCH CHECK
-    if license_ip and server_ip and license_ip != server_ip:
-        return JsonResponse({
-            "status": "error",
-            "message": "Server IP mismatch",
-            "server_ip": server_ip,
-            "license_ip": license_ip
-        }, status=403)
-
-    # 3. download license
-    download_url = result.get("download_url")
-
-    if not download_url:
-        return JsonResponse({"status": "error", "message": "Download URL missing"})
-
-    file_result = download_license_file(download_url)
-
-    if file_result["status"] != "success":
-        return JsonResponse(file_result, status=500)
-
-    # ✅ success response
-    response = JsonResponse({
-        "status": "success",
-        "message": "License activated",
-        "license_key": result.get("license_key"),
-        "expires": result.get("expires"),
-        "type": result.get("type"),
-        "ip": license_ip
-    })
-
-    # 🔥 restart CP (safe background thread)
-    restart_cp()
-
-    return response          
-    
 
 @alogin_required    
 def plugin(request):
@@ -3131,106 +3068,18 @@ def plugin(request):
 
 @alogin_required    
 def api_plugins(request):
-    try:
-        plugin_id = request.GET.get("id")
-        current_server = get_server_type()
-        # =========================
-        # LICENSE STATUS
-        # =========================
-        status = get_license_status(request)
-
-        # free-only if invalid license
-        binary_path = "/usr/local/bin/olspanelcp"
-        if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
-            base_url = f"https://cp.olspanel.com/api/plugins?server={current_server}"
-        else:
-            base_url = f"https://cp.olspanel.com/api/plugins?type=free&server={current_server}"
-
-            
-            
-        # =========================
-        # ADD ID PARAM IF EXISTS
-        # =========================
-        if plugin_id:
-            if "?" in base_url:
-                url = f"{base_url}&id={plugin_id}"
-            else:
-                url = f"{base_url}?id={plugin_id}"
-        else:
-            url = base_url
-            
-        # =========================
-        # FETCH PLUGINS
-        # =========================
-        res = requests.get(url, timeout=30)
-        data = res.json()
-
-        plugins = data.get("plugins", [])
-
-        # =========================
-        # USER LICENSE TYPES
-        # =========================
-        license_type_raw = request.META.get("LICENSE_TYPE") or ""
-
-        user_license_types = [
-            t.strip().lower()
-            for t in license_type_raw.split(",")
-            if t.strip()
-        ]
-
-        # =========================
-        # PROCESS PLUGINS
-        # =========================
-        for p in plugins:
-
-            path = p.get("path") or ""
-
-            # normalize
-            p["path"] = path
-            p["url"] = p.get("url") or ""
-            p["pre_build_path"] = p.get("pre_build_path") or ""
-
-            # =========================
-            # INSTALL CHECK
-            # =========================
-            p["is_installed"] = bool(path) and os.path.exists(path)
-
-            # =========================
-            # PLUGIN LICENSE TYPES
-            # =========================
-            plugin_types = [
-                t.strip().lower()
-                for t in (p.get("type") or "").split(",")
-                if t.strip()
-            ]
-
-            # =========================
-            # LICENSE ACCESS CHECK
-            # =========================
-            if "free" in plugin_types:
-                p["license_valid"] = True
-
-            else:
-                p["license_valid"] = any(
-                    t in plugin_types
-                    for t in user_license_types
-                )
-
-        # =========================
-        # RETURN
-        # =========================
-        return JsonResponse({
-            "success": True,
-            "count": len(plugins),
-            "plugins": plugins
-        })
-
-    except Exception as e:
-        return JsonResponse({
-            "success": False,
-            "plugins": [],
-            "message": str(e)
-        })
+    plugin_id = request.GET.get("id")
+    plugins = _plugin_catalog()["plugins"]
+    if plugin_id:
+        plugins = [p for p in plugins if str(p.get("id")) == str(plugin_id)]
+    for p in plugins:
+        path = p.get("path") or ""
+        p["path"] = path
+        p["url"] = p.get("url") or ""
+        p["pre_build_path"] = p.get("pre_build_path") or ""
+        p["is_installed"] = bool(path) and os.path.exists(path)
+        p["license_valid"] = True
+    return JsonResponse({"success": True, "count": len(plugins), "plugins": plugins})
 
 
 @alogin_required
@@ -3394,18 +3243,7 @@ def remove_plugin(request):
 
 @alogin_required
 def api_categories(request):
-    try:
-        current_server = get_server_type()
-        binary_path = "/usr/local/bin/olspanelcp"
-        if os.path.isfile(binary_path) and os.access(binary_path, os.X_OK):
-            base_url = f"https://cp.olspanel.com/api/plugins/categories?server={current_server}"
-        else:
-            base_url = f"https://cp.olspanel.com/api/plugins/categories?type=free&server={current_server}"
-       
-        res = requests.get(base_url, timeout=30)
-        return JsonResponse(res.json())
-    except Exception as e:
-        return JsonResponse({"success": False, "message": str(e)})      
+    return JsonResponse({"success": True, "categories": _plugin_catalog()["categories"]})
 
 
 @alogin_required
@@ -3422,11 +3260,8 @@ def install_plugin_run(request, plugin_id):
         # =========================
         # GET PLUGIN
         # =========================
-        api_url = f"https://cp.olspanel.com/api/plugins/?id={plugin_id}"
-        res = requests.get(api_url, timeout=30)
-        data = res.json()
-
-        plugin = (data.get("plugins") or [None])[0]
+        plugin = next((p for p in _plugin_catalog()["plugins"]
+                       if str(p.get("id")) == str(plugin_id)), None)
 
         if not plugin:
             return JsonResponse(
@@ -3435,46 +3270,11 @@ def install_plugin_run(request, plugin_id):
             )
 
         # =========================
-        # LICENSE CHECK
-        # =========================
-        status = get_license_status(request)
-
-        license_type_raw = request.META.get("LICENSE_TYPE") or ""
-
-        user_license_types = [
-            t.strip().lower()
-            for t in license_type_raw.split(",")
-            if t.strip()
-        ]
-
-        plugin_types = [
-            t.strip().lower()
-            for t in (plugin.get("type") or "").split(",")
-            if t.strip()
-        ]
-
-        license_valid = False
-
-        if "free" in plugin_types:
-            license_valid = True
-
-        elif status not in ["missing", "invalid", "expired"]:
-            license_valid = any(
-                t in plugin_types
-                for t in user_license_types
-            )
-
-        # ❌ BLOCK IF INVALID
-        if not license_valid:
-            return JsonResponse({
-                "status": "error",
-                "message": "License not valid. Please upgrade."
-            }, status=403)
-
-        # =========================
         # DATA
         # =========================
-        plugin_url = plugin.get("url") or ""
+        plugin_url = _local_plugin_source(plugin.get("url"))
+        if not plugin_url:
+            return JsonResponse({"status": "error", "message": "Plugin package not found on this server"}, status=404)
         plugin_name = plugin.get("name") or "Plugin"
 
         # =========================
@@ -3513,15 +3313,10 @@ def install_plugin_run(request, plugin_id):
 
                     yield "📜 SH detected...\n"
 
-                    script_path = f"/tmp/plugin_{plugin_id}.sh"
-
-                    subprocess.run(["wget", "-O", script_path, plugin_url], check=True)
-                    subprocess.run(["chmod", "+x", script_path], check=True)
-
                     yield "🚀 Running script...\n\n"
 
                     process = subprocess.Popen(
-                        ["bash", script_path],
+                        ["bash", plugin_url],
                         stdout=subprocess.PIPE,
                         stderr=subprocess.STDOUT,
                         text=True,
