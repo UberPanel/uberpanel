@@ -18,6 +18,11 @@ if command -v shellcheck >/dev/null; then
   find install.sh installer scripts -path installer/3rdparty -prune -o -type f -name '*.sh' -print0 | xargs -0 -r shellcheck -S error || fail=1
 fi
 
+echo "== executable bits"
+for f in install.sh installer/setup.sh installer/sql/database_update.sh installer/bin/*; do
+  [[ "$(git ls-files -s "$f" | cut -c1-6)" == "100755" ]] || { echo "not executable in git: $f"; fail=1; }
+done
+
 echo "== python syntax"
 python3 -m compileall -q panel >/dev/null || fail=1
 for f in installer/bin/uberpanel-update installer/bin/uberpanel-telemetry; do

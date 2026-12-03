@@ -52,7 +52,7 @@ fi
 
 if [[ -n "$LOCAL" ]]; then
   SRC="$(cd "$LOCAL" && pwd)"
-  [[ -x "$SRC/installer/setup.sh" ]] || die "$SRC is not an uberpanel checkout"
+  [[ -f "$SRC/installer/setup.sh" ]] || die "$SRC is not an uberpanel checkout"
   exec bash "$SRC/installer/setup.sh" --source "$SRC" "${PASS[@]}"
 fi
 
@@ -90,5 +90,5 @@ echo "==> signature and checksum OK"
 mkdir -p "$WORK/src"
 tar -xzf "$WORK/$tarball" -C "$WORK/src" --no-same-owner
 SRC="$WORK/src/uberpanel-$VERSION"
-[[ -x "$SRC/installer/setup.sh" ]] || die "release archive is missing installer/setup.sh"
+[[ -f "$SRC/installer/setup.sh" ]] || die "release archive is missing installer/setup.sh"
 bash "$SRC/installer/setup.sh" --source "$SRC" "${PASS[@]}"
