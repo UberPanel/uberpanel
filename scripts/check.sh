@@ -11,16 +11,22 @@ echo "== shell syntax"
 while IFS= read -r -d '' f; do
   bash -n "$f" || { echo "syntax error: $f"; fail=1; }
   if grep -q $'\r' "$f"; then echo "CRLF line endings: $f"; fail=1; fi
-done < <(find installer scripts -type f \( -name '*.sh' -o -path '*/upgrade.d/*' ! -name '*.md' \) -print0)
+done < <(find install.sh installer scripts -path installer/3rdparty -prune -o -type f \( -name '*.sh' -o -path '*/upgrade.d/*' ! -name '*.md' -o -path 'installer/bin/*' ! -name 'uberpanel-update' ! -name 'uberpanel-telemetry' \) -print0)
 
 if command -v shellcheck >/dev/null; then
   echo "== shellcheck (errors only)"
-  find installer scripts -type f -name '*.sh' -print0 | xargs -0 -r shellcheck -S error || fail=1
+  find install.sh installer scripts -path installer/3rdparty -prune -o -type f -name '*.sh' -print0 | xargs -0 -r shellcheck -S error || fail=1
 fi
 
 echo "== python syntax"
 python3 -m compileall -q panel >/dev/null || fail=1
-python3 -m py_compile installer/bin/uberpanel-update || fail=1
+for f in installer/bin/uberpanel-update installer/bin/uberpanel-telemetry; do
+  python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$f" || { echo "syntax error: $f"; fail=1; }
+done
+
+echo "== release signer embedded in install.sh matches installer/keys/allowed_signers"
+embedded="$(sed -n "s/^ALLOWED_SIGNERS='\(.*\)'$/\1/p" install.sh)"
+grep -qxF -- "$embedded" installer/keys/allowed_signers || { echo "install.sh ALLOWED_SIGNERS is out of sync"; fail=1; }
 
 echo "== no secrets / private keys committed"
 if git grep -nIE -- '-----BEGIN ([A-Z]+ )?PRIVATE KEY-----' -- . ':!scripts/check.sh'; then
@@ -31,9 +37,9 @@ for f in panel/etc/mysqlPassword panel/db.sqlite3 panel/key.pem panel/cert.pem; 
 done
 
 echo "== no upstream fetches"
-if git grep -nE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com' -- panel installer ':!*.md' >/dev/null; then
+if git grep -nE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com' -- panel installer ':!*.md' ':!installer/3rdparty' >/dev/null; then
   echo "WARN: olspanel.com URLs still present (tracked in AGENTS.md backlog):"
-  git grep -cE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com' -- panel installer ':!*.md' || true
+  git grep -cE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com' -- panel installer ':!*.md' ':!installer/3rdparty' || true
 fi
 
 exit $fail

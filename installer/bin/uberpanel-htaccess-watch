@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Restart OpenLiteSpeed when a site's .htaccess changed since the last restart
+# (OLS only reads .htaccess rewrite rules at startup). Run from cron.
+stamp=/usr/local/lsws/cgid
+[[ -e "$stamp" ]] || exit 0
+if find /home/*/* -maxdepth 2 \( -path /home/vmail -o -path /home/olspanel -o -path '/home/*/logs' \
+      -o -path '/home/*/.trash' -o -path '/home/*/backup' \) -prune -o -type f -name .htaccess \
+      -newer "$stamp" -print -quit 2>/dev/null | grep -q .; then
+  /usr/local/lsws/bin/lswsctrl restart >/dev/null
+fi

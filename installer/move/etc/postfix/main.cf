@@ -37,7 +37,7 @@ sample_directory = /usr/share/doc/postfix-2.10.1/samples
 readme_directory = /usr/share/doc/postfix-2.10.1/README_FILES
 
 
-myhostname = vmi1679493.contaboserver.net
+myhostname = %hostname%
 mynetworks = 127.0.0.0/8
 message_size_limit = 30720000
 virtual_alias_domains = 

@@ -1,0 +1,8 @@
+[Unit]
+Description=Uberpanel anonymous usage heartbeat
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/uberpanel-telemetry heartbeat

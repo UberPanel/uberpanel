@@ -211,24 +211,24 @@ def get_server_ips():
     if local_ip is None:
         return None
 
-    # Step 2: if local IP is private, get public IP from ifconfig.me with 10s timeout
+    # Step 2: if local IP is private, get public IP from the uberpanel IP echo endpoint with 10s timeout
     if is_private_ip(local_ip):
         try:
-            response = requests.get("https://ifconfig.me/ip", timeout=10)
+            response = requests.get("https://uberpanel.administraktor.com/api/v1/ip", timeout=10)
             response.raise_for_status()
             public_ip = response.text.strip()
-            logger.info(f"ifconfig.me returned public IP: {public_ip}")
+            logger.info(f"IP echo endpoint returned public IP: {public_ip}")
 
             if is_valid_ipv4(public_ip) and not is_private_ip(public_ip):
                 save_ip_to_file(public_ip)
                 return public_ip
             else:
-                logger.warning(f"ifconfig.me returned invalid or private IP: {public_ip}, using local IP instead")
+                logger.warning(f"IP echo endpoint returned invalid or private IP: {public_ip}, using local IP instead")
                 save_ip_to_file(local_ip)
                 return local_ip
 
         except requests.RequestException as e:
-            logger.warning(f"Failed to get public IP from ifconfig.me: {e}, using local IP instead")
+            logger.warning(f"Failed to get public IP from the uberpanel IP echo endpoint: {e}, using local IP instead")
             save_ip_to_file(local_ip)
             return local_ip
     else:

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Install a panel plugin from a local file (kept for upstream compatibility).
+[[ -n "${1:-}" ]] || { echo "usage: $0 <plugin.zip>" >&2; exit 2; }
+exec /usr/local/bin/uberpanel --plugin-install "$1"

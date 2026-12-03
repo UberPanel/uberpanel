@@ -5,6 +5,29 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Added
+- New Debian 12/13 installer (`install.sh` bootstrap + `installer/setup.sh`): verifies the
+  signed release, uses only official sources (Debian, LiteSpeed repo with pinned keys,
+  PyPI, phpMyAdmin/Roundcube/acme.sh by pinned sha256). Generates unique DB, admin,
+  WebAdmin, TLS, phpMyAdmin and Roundcube secrets per install; credentials go to
+  `/root/uberpanel-credentials.txt`.
+- `uberpanel` CLI (`olspanel` kept as an alias), anonymous opt-out install telemetry
+  (`uberpanel-telemetry`, disable with `--no-telemetry` or `/etc/uberpanel/telemetry.conf`).
+- Dovecot 2.4 config for Debian 13.
+- olsapp, phpMyAdmin and Roundcube glue vendored in `installer/3rdparty/`.
+
+### Changed
+- Public IP lookup uses the installer-detected address, then the project's own endpoint
+  instead of ifconfig.me.
+- Mail configs use the server's own hostname (upstream shipped the author's hostname).
+
+### Removed
+- RainLoop webmail (Roundcube only).
+
+### Security
+- olsapp PrestaShop, Drupal and Laravel installers generate random keys and salts instead
+  of shipping fixed ones; Laravel installs with `APP_DEBUG=false`.
+
 ## [0.1.0-alpha.1] - 2026-12-03
 First pre-release of the fork. Not for production.
 

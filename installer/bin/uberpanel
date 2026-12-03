@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Uberpanel command-line interface (also installed as `olspanel` for
+# compatibility with upstream cron jobs and panel code).
+set -euo pipefail
+PY="$(cat /etc/olspanel/PYTHON_PATH 2>/dev/null || echo /usr/local/uberpanel/venv/bin/python)"
+DIR="$(cat /etc/olspanel/base_dir 2>/dev/null || echo /usr/local/olspanel/mypanel)"
+[[ -x "$PY" ]] || { echo "python not found: $PY" >&2; exit 1; }
+cd "$DIR"
+run() { exec "$PY" manage.py "$@"; }
+
+case "${1:-}" in
+  --version|version) cat "$DIR/VERSION" 2>/dev/null || run v ;;
+  --update|update) shift; exec /usr/local/sbin/uberpanel-update "${@:-install}" ;;
+  --check_version|--check-update) exec /usr/local/sbin/uberpanel-update check ;;
+  --backup) shift; run backup "$@" ;;
+  --fail2ban) shift; run fail2ban "$@" ;;
+  --limit-check|--limit_check) shift; run limit_check "$@" ;;
+  --olsapp-install) shift; run install_olsapp "$@" ;;
+  --plugin-install)
+    [[ -n "${2:-}" ]] || { echo "usage: uberpanel --plugin-install FILE" >&2; exit 2; }
+    run install_plugin --file="$2" ;;
+  --reset-password)
+    shift
+    if [[ $# -eq 0 ]]; then
+      pw="$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 20 || true)"
+      "$PY" manage.py reset_admin_password "$pw" >/dev/null
+      echo "New admin password: $pw"; exit 0
+    fi
+    run reset_admin_password "$@" ;;
+  --restart|restart) exec systemctl restart cp ;;
+  --status|status) exec systemctl --no-pager status cp ;;
+  adduser|actionuser|edituser|pkglist|newpkg|editpkg|ssl|domainadd|backupnow|makedb|cronjob_add|fixperm|dbedit)
+    run olspanel "$@" ;;
+  --help|-h|"")
+    cat <<USAGE
+Usage: uberpanel <command> [args]
+
+  --version              Show the installed version
+  --update [VER]         Install the latest (or given) release
+  --check-update         Check for a newer release
+  --reset-password [PW]  Reset the panel admin password (random if omitted)
+  --restart | --status   Restart / show the panel service
+  --backup | --fail2ban | --limit-check   Scheduled jobs (run from cron)
+  --plugin-install FILE  Install a panel plugin from a local file
+  adduser|edituser|pkglist|newpkg|editpkg|ssl|domainadd|backupnow|makedb|
+  cronjob_add|fixperm|dbedit [args]       Account management commands
+  <manage.py command>    Any other Django management command
+USAGE
+    ;;
+  *) run "$@" ;;
+esac
