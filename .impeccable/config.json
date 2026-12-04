@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "files": [
+          "panel/media/css/filemanager.css"
+        ],
+        "createdAt": "2026-12-04T10:38:17.717Z",
+        "reason": "Agent review: all 21 occurrences in this file are font-face declarations, not rendered font selections; the active interface uses the system font stack."
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "panel/media/css/filemanager.css"
+        ],
+        "createdAt": "2026-12-04T10:38:17.722Z",
+        "reason": "Agent review: the sole finding is loading-spinner, an intentional circular progress indicator whose contrasting border segment rotates; it is not a rounded card."
+      }
+    ]
+  }
+}
