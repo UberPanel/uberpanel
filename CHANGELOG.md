@@ -17,6 +17,10 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
   services and scheduled jobs while retaining installed packages and scan data.
 
 ### Fixed
+- Replace olsapp's Laravel, Silverstripe, phpBB and WordPress mirror/latest archives
+  with pinned official sources and SHA256 verification. Bundle Composer locks and
+  run dependency installation as the hosting account. Missing recipes fail locally;
+  remove the upstream version callback and refresh installed olsapp with hook 0008.
 - MongoDB add-on uses MongoDB's official signed-by 8.0 repository on Debian 12,
   rejects unavailable Debian 13 server packages before modifying the system, and
   provisions credentials without JavaScript interpolation or password logging.

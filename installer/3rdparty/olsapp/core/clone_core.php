@@ -26,21 +26,9 @@ class clone_core {
          $core = new main_core(); 
 
         $rulesFile = $globals['scripts'] . "/$name/setup.php";
+        // Recipes ship with UberPanel; never download executable setup code.
         if (!file_exists($rulesFile)) {
-            list($ok, $msg) = $core->folder_make($globals['scripts']);
-            if (!$ok) { return [false, "Folder make error: $msg"]; }
-
-            $apprules = [
-    'download' => [
-        'url' => 'https://github.com/osmanfc/olsapp/releases/download/apps/'.$name.'.zip',
-        'target_name' => ''.$name.'.zip',
-        'ext' => 'zip',
-        'type' => 'url'
-    ]
-];
-
-            
-           $core->download_extract($apprules, $globals['scripts']);
+            return [false, "No bundled installation recipe for this application."];
         }
         
         

@@ -1,0 +1,28 @@
+{
+  "laravel": {
+    "version": "12.12.2",
+    "url": "https://codeload.github.com/laravel/laravel/zip/945f4e5a9fd3695dc0ee512f497c650fb82cfbb8",
+    "composer": true,
+    "sha256": "791e335715e3f28573ae5e39bd949b03536dec61ff1bb025760634280d653da1",
+    "directory": "laravel-945f4e5a9fd3695dc0ee512f497c650fb82cfbb8",
+    "lock_sha256": "8f45a35f93dbd49538ceb7d439a4a44f02021c72a113b0ba24d64b95cd16dd53"
+  },
+  "silverstripe": {
+    "version": "6.3.0",
+    "url": "https://codeload.github.com/silverstripe/silverstripe-installer/zip/be3dd735b2d06261b839994ebf15432e09d17013",
+    "composer": true,
+    "sha256": "7ea35602f4d94564bbd4a16daac4af1ddcce2908e6bc252ffae5832424e72a6d",
+    "directory": "silverstripe-installer-be3dd735b2d06261b839994ebf15432e09d17013",
+    "lock_sha256": "2666c66dbb849787d283c7e42941abd26725db69e6ed3fc9f3dcd3461990ecae"
+  },
+  "wordpress": {
+    "version": "7.1.5",
+    "url": "https://downloads.wordpress.org/release/wordpress-7.1.5.zip",
+    "sha256": "cd44160a3fcce179fe170331132fcfc05e84e2f9284e2aad38df2aea6edaeab1"
+  },
+  "phpbb": {
+    "version": "3.3.17",
+    "url": "https://download.phpbb.com/pub/release/3.3/3.3.17/phpBB-3.3.17.zip",
+    "sha256": "ba1819a53c6a36bb9ebce8d3d0ac6c1b28687d6aa07a2ce9d8c4956da7d38874"
+  }
+}

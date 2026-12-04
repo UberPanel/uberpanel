@@ -45,9 +45,9 @@ for f in panel/etc/mysqlPassword panel/db.sqlite3 panel/key.pem panel/cert.pem; 
 done
 
 echo "== no upstream fetches"
-if git grep -nE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com' -- panel installer ':!*.md' ':!installer/3rdparty' >/dev/null; then
+if git grep -nE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com|https?://github\.com/osmanfc/olsapp' -- panel installer ':!*.md' >/dev/null; then
   echo "olspanel.com URLs are not allowed (nothing may be fetched from upstream):"
-  git grep -nE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com' -- panel installer ':!*.md' ':!installer/3rdparty' || true
+  git grep -nE 'https?://([a-z0-9-]+\.)*olspanel(cp)?\.com|https?://github\.com/osmanfc/olsapp' -- panel installer ':!*.md' || true
   fail=1
 fi
 

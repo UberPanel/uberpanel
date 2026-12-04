@@ -3,14 +3,7 @@
 $uber_app_key = base64_encode(random_bytes(32));
 
 return array(
-    "database_info" => array(
-        
-            "db_file" => "/laravel/database.sql",
-            "default_prefix" => "",
-            "default_prefix_change_able" =>0
-            
-       
-    ),   
+    "database_info" => [],
     "database" => array(),
 
    "create_file" => array(
@@ -39,7 +32,7 @@ HTACCESS
         "type" => "create",
         "location" => "root",
         "content" => <<<TEXT
-app.olspnel.com
+Installed by UberPanel
 TEXT
     ),
 array(
@@ -88,7 +81,7 @@ DB_DATABASE={{dbName}}
 DB_USERNAME={{dbUser}}
 DB_PASSWORD={{dbPass}}
 
-SESSION_DRIVER=database
+SESSION_DRIVER=file
 SESSION_LIFETIME=120
 SESSION_ENCRYPT=false
 SESSION_PATH=/
@@ -96,9 +89,9 @@ SESSION_DOMAIN=null
 
 BROADCAST_CONNECTION=log
 FILESYSTEM_DISK=local
-QUEUE_CONNECTION=database
+QUEUE_CONNECTION=sync
 
-CACHE_STORE=database
+CACHE_STORE=file
 CACHE_PREFIX=
 
 MEMCACHED_HOST=127.0.0.1
@@ -138,16 +131,8 @@ TEXT
         // Add more file rules here if needed
     ),
     
- "move" => array(),
+ "move" => [["move" => 1, "source_path" => "laravel-945f4e5a9fd3695dc0ee512f497c650fb82cfbb8"]],
     
- "download" => array(
-        
-            "url" => "https://github.com/osmanfc/olsapp/releases/download/script/laravel.zip",
-            "target_name" => "latest.zip",
-            "ext" => "zip",
-            "type" => "remote",
-            
-       
-    )      
+ "download" => json_decode(file_get_contents(__DIR__ . '/../sources.json'), true)['laravel'] + ['target_name' => 'package.zip', 'ext' => 'zip', 'type' => 'remote']      
     
 );

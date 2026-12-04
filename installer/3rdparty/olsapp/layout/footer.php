@@ -9,18 +9,8 @@
                         </div>
                         <div class="col-xl-6 col-lg-6 col-md-6 col-sm-12 col-12">
                             <div class="text-md-right footer-links d-none d-sm-block">
-                                <a href="https://olspanel.com/about">About</a>
-                                <a href="https://olspanel.com/contact">Contact Us</a>
-                                <?php 
-                                $versionInfo = $core->selfversion();
-                                if ($versionInfo['update_available']) {
-    $vtext= $versionInfo['local_version'] . ", Avaible: " . $versionInfo['remote_version'];
-} else {
-    $vtext= $versionInfo['local_version'];
-}
-                                
-                                ?>
-                                 <a href="https://olsapp.olspanel.com/">Version: <?=$vtext;?></a>
+                                <a href="/about/">About UberPanel</a>
+                                <a href="https://github.com/UberPanel/uberpanel">Source and support</a>
                             </div>
                         </div>
                     </div>

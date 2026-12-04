@@ -104,7 +104,7 @@ return array(
         "type" => "create",
         "location" => "root",
         "content" => <<<TEXT
-app.olspnel.com
+Installed by UberPanel
 TEXT
     ),
     
@@ -154,15 +154,7 @@ PHP
         // Add more file rules here if needed
     ),
     
- "download" => array(
-        
-            "url" => "phpbb",
-            "target_name" => "latest.zip",
-            "ext" => "zip",
-            "type" => "localhost",
-            
-       
-    )
+ "download" => json_decode(file_get_contents(__DIR__ . '/../sources.json'), true)['phpbb'] + ['target_name' => 'package.zip', 'ext' => 'zip', 'type' => 'remote']
     ,
     
 "delete" => array(

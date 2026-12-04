@@ -93,7 +93,7 @@ HTACCESS
         "type" => "create",
         "location" => "root",
         "content" => <<<TEXT
-app.olspnel.com
+Installed by UberPanel
 TEXT
     )
 ),
@@ -123,14 +123,6 @@ TEXT
         // Add more file rules here if needed
     ),
     
- "download" => array(
-        
-            "url" => "https://wordpress.org/latest.zip",
-            "target_name" => "latest.zip",
-            "ext" => "zip",
-            "type" => "remote",
-            
-       
-    )      
+ "download" => json_decode(file_get_contents(__DIR__ . '/../sources.json'), true)['wordpress'] + ['target_name' => 'package.zip', 'ext' => 'zip', 'type' => 'remote']      
     
 );

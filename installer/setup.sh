@@ -100,7 +100,7 @@ install_packages() {
     pdns-server pdns-backend-mysql
   # The panel runs bundled PHP tools (phpMyAdmin, Roundcube, app installer)
   # through Debian's php-cgi: 8.2 on bookworm, 8.4 on trixie.
-  apt_install php-cgi php-cli php-mysql php-mbstring php-zip php-curl php-sqlite3 \
+  apt_install composer php-cgi php-cli php-mysql php-mbstring php-zip php-curl php-sqlite3 \
     php-bcmath php-intl php-xml php-gd
   apt_install dovecot-sqlite || true
   PHP_CGI="$(readlink -f /usr/bin/php-cgi)"

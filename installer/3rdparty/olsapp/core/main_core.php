@@ -9,6 +9,8 @@ public function downloadFileCurl(string $url, string $savePath): bool {
 
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_FILE, $fp);
+    curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
+    curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTPS);
     curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
     curl_setopt($ch, CURLOPT_FAILONERROR, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, 300); // 5 minutes max
@@ -144,6 +146,12 @@ if($link_type=='localhost'){
         return [false, "Failed to download file from $url"];
     }
 
+    if (!empty($rules['download']['sha256']) &&
+        !hash_equals($rules['download']['sha256'], hash_file('sha256', $filePath))) {
+        unlink($filePath);
+        return [false, 'Official application archive failed SHA256 verification.'];
+    }
+
     // Extract based on extension
     if ($ext === 'zip') {
         $zip = new ZipArchive();
@@ -176,6 +184,44 @@ if($link_type=='localhost'){
     } else {
         return [false, "Unsupported archive type: $ext"];
     }
+}
+
+public function installComposerDependencies($rules, $targetFolder, $name): array {
+    global $user;
+    if (empty($rules['download']['composer'])) return [true, 'No Composer dependencies.'];
+    $recipe = __DIR__ . '/../apps/' . $name;
+    $lock = $recipe . '/composer.lock';
+    if (!is_file('/usr/bin/composer') || !is_file($lock)) {
+        return [false, 'Composer or the bundled dependency lock is missing; update UberPanel.'];
+    }
+    if (!hash_equals($rules['download']['lock_sha256'], hash_file('sha256', $lock))) {
+        return [false, 'Bundled Composer lock failed SHA256 verification.'];
+    }
+    copy($lock, $targetFolder . '/composer.lock');
+    $this->set_ownership_with_self($targetFolder, $user['name']);
+    $commands = [['/usr/bin/php', '/usr/bin/composer', 'install', '--no-dev', '--no-scripts', '--no-interaction', '--prefer-dist']];
+    if ($name === 'laravel') {
+        $commands[] = ['/usr/bin/php', 'artisan', 'package:discover', '--no-interaction'];
+        $commands[] = ['/usr/bin/php', 'artisan', 'migrate', '--force', '--no-interaction'];
+    } elseif ($name === 'silverstripe') {
+        $commands[] = ['/usr/bin/php', 'vendor/silverstripe/framework/cli-script.php', 'dev/build', 'flush=1'];
+    }
+    foreach ($commands as $command) {
+        $log = tmpfile();
+        $process = proc_open(array_merge(['/usr/sbin/runuser', '-u', $user['name'], '--'], $command),
+            [0 => ['file', '/dev/null', 'r'], 1 => $log, 2 => $log], $pipes, $targetFolder,
+            ['PATH' => '/usr/bin:/bin', 'HOME' => $user['homedir'], 'LANG' => 'C.UTF-8',
+             'COMPOSER_HOME' => $user['homedir'] . '/.cache/uberpanel-composer', 'COMPOSER_CACHE_DIR' => '/dev/null']);
+        $status = is_resource($process) ? proc_close($process) : 1;
+        rewind($log);
+        $output = stream_get_contents($log);
+        fclose($log);
+        if ($status !== 0) {
+            error_log('UberPanel application dependency setup: ' . $output);
+            return [false, 'Application dependency setup failed. Check the panel error log.'];
+        }
+    }
+    return [true, 'Pinned Composer dependencies installed.'];
 }
 
 public function extract_more(array $rules, string $targetFolder): array {
@@ -2164,93 +2210,8 @@ public function custom_unlink($path) {
 
 
 public function selfversion() {
-     global $globals; 
-    $osInfo = $globals['softpanel'] ?? 'unknown';
-    $localVersion = '1.0.0'; 
-    $remoteUrl = 'https://olsapp.olspanel.com/version.txt';
-    $cacheFile = __DIR__ . '/.version_cache.php';
-    $checkInterval = 86400; // 24 hours
-
-    $lastChecked = 0;
-    $cachedVersion = null;
-
-    // Create cache file if missing with default data
-    if (!file_exists($cacheFile)) {
-        file_put_contents($cacheFile, "<?php return " . var_export([
-            'last_checked' => 0,
-            'version' => null
-        ], true) . ";");
-    }
-
-    // Load existing cache
-    $data = @include $cacheFile;
-    if (is_array($data)) {
-        $lastChecked = $data['last_checked'] ?? 0;
-        $cachedVersion = $data['version'] ?? null;
-    }
-
-    // Use cached version if within 24 hours
-    if (time() - $lastChecked < $checkInterval) {
-        return [
-            'status' => 'cached',
-            'local_version' => $localVersion,
-            'remote_version' => $cachedVersion,
-            'update_available' => version_compare($cachedVersion, $localVersion, '>'),
-            'last_checked' => $lastChecked
-        ];
-    }
-
-    $postData = [
-        'version' => $localVersion,
-        'os' => $osInfo
-    ];
-    $ch = curl_init($remoteUrl);
-    $ch = curl_init($remoteUrl);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
-
-    $result = curl_exec($ch);
-
-    if (curl_errno($ch)) {
-        $error = curl_error($ch);
-        curl_close($ch);
-        return [
-            'status' => 'error',
-            'message' => 'cURL error: ' . $error,
-            'local_version' => $localVersion,
-            'remote_version' => $cachedVersion,
-            'update_available' => false
-        ];
-    }
-
-    curl_close($ch);
-    $remoteVersion = trim($result);
-
-    // Save to cache file
-    if ($remoteVersion) {
-        file_put_contents($cacheFile, "<?php return " . var_export([
-            'last_checked' => time(),
-            'version' => $remoteVersion
-        ], true) . ";");
-    }
-
-    return [
-        'status' => 'updated',
-        'local_version' => $localVersion,
-        'remote_version' => $remoteVersion,
-        'update_available' => version_compare($remoteVersion, $localVersion, '>'),
-        'last_checked' => time()
-    ];
+    $version = trim((string) @file_get_contents(dirname(__DIR__, 3) . '/VERSION'));
+    return ['local_version' => $version, 'update_available' => false];
 }
 
-
 }
-
-
-
-
-?>

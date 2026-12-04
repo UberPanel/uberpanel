@@ -5,7 +5,7 @@
     <!-- Required meta tags -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/appicon/logo.png">
+    <link rel="icon" type="image/svg+xml" sizes="32x32" href="/media/brand/icon.svg">
     <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
     <link href="assets/vendor/fonts/circular-std/style.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/libs/css/style.css">
@@ -27,7 +27,7 @@
         <!-- ============================================================== -->
         <div class="dashboard-header">
             <nav class="navbar navbar-expand-lg fixed-top">
-                <a class="navbar-brand" href="<?php echo $globals['index'];?>"><img src="assets/appicon/olsapp_logo.png?id=2"/></a>
+                <a class="navbar-brand" href="<?php echo $globals['index'];?>"><img src="/media/brand/logo.svg" alt="UberPanel Apps" width="180"/></a>
                 <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                   <i class="fas fa-bars" style="font-size: 1.4rem; margin-right: 10px; color: white; display: flex; align-items: center;"></i>
 

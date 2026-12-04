@@ -99,7 +99,7 @@ $ran_table = $core->generate_table_prefix($prefix);
           <!-- URL Preview -->
           <div class="col-12 mt-3">
             <span class="sai_exp2">Your installation URL:</span>
-            <label class="form-label"><span id="ins_url">https://olspanel.com/<?=$prefix;?></span></label>
+            <label class="form-label"><span id="ins_url">https://github.com/UberPanel/uberpanel<?=$prefix;?></span></label>
           </div>
         </div>
       </div>

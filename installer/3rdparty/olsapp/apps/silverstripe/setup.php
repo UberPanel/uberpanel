@@ -1,16 +1,8 @@
 <?php
 
-return array(
-    "database_info" => array(
-        
-            "db_file" => "/silverstripe/database.sql",
-            "default_prefix" => "",
-            "default_prefix_change_able" =>0
-            
-       
-    ), 
-    
-     "database_replace" => array(
+return array("move" => [["move" => 1, "source_path" => "silverstripe-installer-be3dd735b2d06261b839994ebf15432e09d17013"]],
+    "database_info" => [],
+"database_replace" => array(
         
           
            "[[timestamp]]" => "{{timestamp}}",
@@ -19,24 +11,7 @@ return array(
             
        
     ),  
-    "database" => array(
-     
-        array(
-            "table" => "SiteConfig",
-            "column" => "Title",
-            "where" => "ID=1",
-            "value" => "{{siteTitle}}",
-            "type" => "plain"
-        ),
-        array(
-            "table" => "SiteConfig",
-            "column" => "Tagline",
-            "where" => "ID=1",
-            "value" => "{{siteTitle}}",
-            "type" => "plain"
-        )
-        
-    ),
+    "database" => [],
 
    "create_file" => array(
    
@@ -45,7 +20,7 @@ return array(
         "type" => "create",
         "location" => "root",
         "content" => <<<TEXT
-app.olspnel.com
+Installed by UberPanel
 TEXT
     ),  
      array(
@@ -95,15 +70,7 @@ HTACCESS
     
 
     
- "download" => array(
-        
-            "url" => "https://github.com/osmanfc/olsapp/releases/download/script/silverstripe.zip",
-            "target_name" => "latest.zip",
-            "ext" => "zip",
-            "type" => "remote",
-            
-       
-    )
+ "download" => json_decode(file_get_contents(__DIR__ . '/../sources.json'), true)['silverstripe'] + ['target_name' => 'package.zip', 'ext' => 'zip', 'type' => 'remote']
     ,
     
 

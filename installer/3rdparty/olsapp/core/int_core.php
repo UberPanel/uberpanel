@@ -26,22 +26,9 @@ class int_core {
 
 
 
-        // Check if rules file exists
+        // Recipes ship with UberPanel; never download executable setup code.
         if (!file_exists($rulesFile)) {
-            list($ok, $msg) = $core->folder_make($globals['scripts']);
-            if (!$ok) { return [false, "Folder make error: $msg"]; }
-
-            $apprules = [
-    'download' => [
-        'url' => 'https://github.com/osmanfc/olsapp/releases/download/apps/'.$name.'.zip',
-        'target_name' => ''.$name.'.zip',
-        'ext' => 'zip',
-        'type' => 'url'
-    ]
-];
-
-            
-           $core->download_extract($apprules, $globals['scripts']);
+            return [false, "No bundled installation recipe for this application."];
         }
         
         
@@ -56,6 +43,10 @@ class int_core {
             return [false, "Setup file is not valid : $rulesFile"];
         }
         
+        if ($name === 'silverstripe' && PHP_VERSION_ID < 80300) {
+            return [false, 'Silverstripe 6 requires PHP 8.3 or newer for the panel CGI and website.'];
+        }
+
         if (!empty($dbHost) && !empty($dbUser) && !empty($dbName)) {
             
             	if(!$softpanel->createdb($dbName, $dbUser, $dbPass))return [false, "Database and user create failed"];
@@ -93,6 +84,9 @@ class int_core {
         // 4. Create setup files
         list($ok, $msg) = $core->make_file_setup($rules, $targetFolder, $replacements);
         if (!$ok) return [false, "File Setup Error: $msg"];
+
+        list($ok, $msg) = $core->installComposerDependencies($rules, $targetFolder, $name);
+        if (!$ok) return [false, $msg];
 
         // 5. Import DB if defined
         list($ok, $msg) = $core->import_db($rules, $globals, $dbHost, $dbUser, $dbPass, $dbName, $tablePrefix);
@@ -133,9 +127,7 @@ class int_core {
         );
 
         //if (!$ok) return [false, "Metadata Save Error: $msg"];
-         if($name=='wordpress'){
-        $this->plugin_add($id,'litespeed-cache',$metadataDb);
-        }
+         // Optional plugins must be installed explicitly by the site owner.
         $app = $core->getAppByNickname($phpScriptsByCategory, $name);
         if (method_exists($softpanel, 'set_permission')) {
               $softpanel->set_permission($targetFolder); }

@@ -170,27 +170,10 @@ public function concrete() {
                                              
 
 public function phpbb() {
-    $downloadPageUrl = 'https://www.phpbb.com/downloads/';
-    $html = $this->fetchUrlContentWithCurl($downloadPageUrl);
-
-    if (!$html) {
-        return [false, "Failed to fetch page from " . $downloadPageUrl];
-    }
-
-    // Regex to match phpBB download link on download.phpbb.com without "-stable"
-    // Example: https://download.phpbb.com/pub/release/3.3/3.3.15/phpBB-3.3.15.zip
-    $pattern = '/href=["\'](https?:\/\/download\.phpbb\.com\/pub\/release\/[\d\.]+\/[\d\.]+\/phpBB-[\d\.]+\.zip)["\']/i';
-
-    if (preg_match_all($pattern, $html, $matches)) {
-        // Return the first matched download link
-        return [true, $matches[1][0]];
-    }else{
-        return [true, "https://github.com/osmanfc/olsapp/releases/download/script/phpBB-3.3.15.zip"]; 
-        
-    }
-
-    return [false, "No stable version download link found on " . $downloadPageUrl];
+    $sources = json_decode(file_get_contents(__DIR__ . '/../apps/sources.json'), true);
+    return [true, $sources['phpbb']['url']];
 }
+
 
 public function codeigniter() {
     $zipUrl = $this->getGithubLatestBranchZip('codeigniter4', 'CodeIgniter4');
