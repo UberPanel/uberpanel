@@ -11,6 +11,7 @@ public function downloadFileCurl(string $url, string $savePath): bool {
 
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_FILE, $fp);
+    curl_setopt($ch, CURLOPT_USERAGENT, 'curl/' . curl_version()['version'] . ' (UberPanel installer; https://github.com/UberPanel/uberpanel)');
     curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
     curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTPS);
     curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
@@ -148,8 +149,11 @@ if($link_type=='localhost'){
 
 }
     // Download the file
-    if (!$this->downloadFileCurl($url, $filePath)) {
-        return [false, "Failed to download file from $url"];
+    try {
+        if (!$this->downloadFileCurl($url, $filePath)) return [false, 'Official archive download failed.'];
+    } catch (Throwable $e) {
+        if (is_file($filePath)) unlink($filePath);
+        return [false, $e->getMessage()];
     }
 
     if (!empty($rules['download']['sha256']) &&
@@ -192,6 +196,55 @@ if($link_type=='localhost'){
     }
 }
 
+public function initializePhpBB($targetFolder, $values): array {
+    global $user;
+    $url = parse_url($values['{{siteURL}}']);
+    $config = ['installer'=>[
+        'admin'=>['name'=>$values['{{adminUser}}'], 'password'=>$values['{{adminPass}}'], 'email'=>$values['{{adminEmail}}']],
+        'board'=>['lang'=>'en', 'name'=>$values['{{siteTitle}}'], 'description'=>$values['{{siteDesc}}']],
+        'database'=>['dbms'=>'mysqli', 'dbhost'=>$values['{{dbHost}}'],
+            'dbname'=>$values['{{dbName}}'], 'dbuser'=>$values['{{dbUser}}'], 'dbpasswd'=>$values['{{dbPass}}'],
+            'table_prefix'=>$values['{{tablePrefix}}']],
+        'server'=>['server_name'=>$url['host'], 'server_protocol'=>($url['scheme'] ?? 'http').'://',
+            'server_port'=>$url['port'] ?? (($url['scheme'] ?? '')==='https' ? 443 : 80),
+            'script_path'=>rtrim($url['path'] ?? '/', '/') ?: '/', 'cookie_secure'=>($url['scheme'] ?? '')==='https',
+            'force_server_vars'=>true],
+        'email'=>['enabled'=>false], 'extensions'=>[]
+    ]];
+    // Outside the document root; exclusive creation with private permissions.
+    $old = umask(0077);
+    $path = tempnam($user['homedir'].'/.olsapp', 'phpbb-install-');
+    umask($old);
+    if (!$path) return [false, 'Cannot create private phpBB installation configuration.'];
+    try {
+        file_put_contents($path, json_encode($config, JSON_THROW_ON_ERROR));
+        $log = tmpfile();
+        $process = proc_open(['/usr/bin/php', 'install/phpbbcli.php', 'install', $path, '--no-interaction'],
+            [0=>['file','/dev/null','r'], 1=>$log, 2=>$log], $pipes, $targetFolder,
+            ['PATH'=>'/usr/bin:/bin', 'HOME'=>$user['homedir'], 'LANG'=>'C.UTF-8']);
+        $status = is_resource($process) ? proc_close($process) : 1;
+        rewind($log); $output = stream_get_contents($log); fclose($log);
+        $configured = is_file($targetFolder.'/config.php') &&
+            preg_match('/define\s*\(\s*[\'"]PHPBB_INSTALLED[\'"]\s*,\s*true\s*\)/', file_get_contents($targetFolder.'/config.php'));
+        $ready = false;
+        $prefix = $values['{{tablePrefix}}'];
+        if ($configured && preg_match('/^[a-zA-Z0-9_]{1,24}$/D', $prefix)) {
+            try {
+                $db = new mysqli($values['{{dbHost}}'], $values['{{dbUser}}'], $values['{{dbPass}}'], $values['{{dbName}}']);
+                $row = $db->query('SELECT config_value FROM `'.$prefix.'config` WHERE config_name=\'version\'')->fetch_row();
+                $ready = ($row[0] ?? '') === json_decode(file_get_contents(__DIR__.'/../apps/sources.json'), true)['phpbb']['version'];
+                $db->close();
+            } catch (Throwable $e) { $ready = false; }
+        }
+        if ($status !== 0 || !$ready) {
+            error_log('UberPanel phpBB installer: '.$output);
+            return [false, 'Official phpBB installer failed. Check the panel error log.'];
+        }
+        chmod($targetFolder.'/config.php', 0640);
+        return [true, 'phpBB initialized using its official CLI installer.'];
+    } finally { unlink($path); }
+}
+
 public function installComposerDependencies($rules, $targetFolder, $name): array {
     global $user;
     if (empty($rules['download']['composer'])) return [true, 'No Composer dependencies.'];
@@ -205,12 +258,13 @@ public function installComposerDependencies($rules, $targetFolder, $name): array
     }
     copy($lock, $targetFolder . '/composer.lock');
     $this->set_ownership_with_self($targetFolder, $user['name']);
-    $commands = [['/usr/bin/php', '/usr/bin/composer', 'install', '--no-dev', '--no-scripts', '--no-interaction', '--prefer-dist']];
+    $php = $name === 'silverstripe' ? '/usr/local/lsws/lsphp83/bin/php' : '/usr/bin/php';
+    $commands = [[$php, '/usr/bin/composer', 'install', '--no-dev', '--no-scripts', '--no-interaction', '--prefer-dist']];
     if ($name === 'laravel') {
         $commands[] = ['/usr/bin/php', 'artisan', 'package:discover', '--no-interaction'];
         $commands[] = ['/usr/bin/php', 'artisan', 'migrate', '--force', '--no-interaction'];
     } elseif ($name === 'silverstripe') {
-        $commands[] = ['/usr/bin/php', 'vendor/silverstripe/framework/cli-script.php', 'dev/build', 'flush=1'];
+        $commands[] = [$php, 'vendor/bin/sake', 'db:build', '--no-interaction', '--flush'];
     }
     foreach ($commands as $command) {
         $log = tmpfile();
@@ -233,7 +287,7 @@ public function installComposerDependencies($rules, $targetFolder, $name): array
 public function extract_more(array $rules, string $targetFolder): array {
     global $download_latest;
     
-    if (!empty($rules['extract']) || is_array($rules['extract'])) {
+    if (!empty($rules['extract']) && is_array($rules['extract'])) {
         
  $targetName = $rules['extract']['target_name'] ?? basename($url);
     $ext = strtolower($rules['extract']['ext'] ?? pathinfo($targetName, PATHINFO_EXTENSION));

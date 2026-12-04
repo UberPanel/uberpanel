@@ -217,6 +217,7 @@ def domain_list(request):
             'id': domain.id,
             'domain': domain.domain,
             'path': domain.path,
+            'php': domain.php,
         })
 
     return JsonResponse(data, safe=False)

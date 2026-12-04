@@ -21,6 +21,10 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - Improve muted and status-text contrast, editor/file-manager controls and progress
   labels; use consistent system typography and readable sidebar/viewer labels.
 - Give sidebar branding breathing room and retain visible keyboard focus.
+- Initialize phpBB using its official CLI instead of stale SQL, verify its installed
+  version before success, and handle upstream download failures without a PHP fatal.
+- Build Silverstripe with LiteSpeed PHP 8.3 and a dependency lock resolved on PHP 8.3;
+  reject incompatible website PHP versions before database creation.
 
 ## [0.1.0-alpha.2] - 2026-12-04
 

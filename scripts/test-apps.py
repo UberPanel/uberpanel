@@ -25,7 +25,7 @@ import argparse
 parser=argparse.ArgumentParser(description='Install apps through HTTP on a disposable smoke-test VM')
 parser.add_argument('--prefix',default='app')
 parser.add_argument('--policy-only',action='store_true')
-parser.add_argument('--apps',nargs='+',choices=['wordpress','laravel'],default=['wordpress','laravel'])
+parser.add_argument('--apps',nargs='+',choices=['wordpress','laravel','phpbb','silverstripe'],default=['wordpress','laravel'])
 args=parser.parse_args()
 assert re.fullmatch('[a-z][a-z0-9]{0,7}',args.prefix)
 r=session.get(base+'/olsapp_view/')
@@ -62,5 +62,10 @@ for app in args.apps:
  print('PASS '+app+' installed through authenticated panel HTTP action')
  site=session.get('http://127.0.0.1/'+args.prefix+'-'+app+'/',headers={'Host':'smoke.test'})
  assert site.status_code==200,(app,site.status_code)
- assert ('WordPress' in site.text if app=='wordpress' else 'Laravel' in site.text),app
+ markers={'wordpress':'WordPress','laravel':'Laravel','phpbb':'phpBB','silverstripe':'Silverstripe'}
+ assert markers[app].lower() in site.text.lower() or (app=='silverstripe' and 'Your Site Name' in site.text),app
  print('PASS '+app+' website serves HTTP 200')
+
+ if app in ('phpbb','silverstripe'):
+  import subprocess,sys
+  subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name('test-app-logins.py')),app,args.prefix],check=True)

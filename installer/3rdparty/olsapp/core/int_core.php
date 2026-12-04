@@ -47,8 +47,9 @@ class int_core {
             return [false, 'Installation is disabled until this application has a pinned official source and SHA256 checksum.'];
         }
 
-        if ($name === 'silverstripe' && PHP_VERSION_ID < 80300) {
-            return [false, 'Silverstripe 6 requires PHP 8.3 or newer for the panel CGI and website.'];
+        if ($name === 'silverstripe' && (!is_executable('/usr/local/lsws/lsphp83/bin/php') ||
+                !version_compare($softpanel->websitePHP(parse_url($replacements['{{siteURL}}'], PHP_URL_HOST)), '8.3', '>='))) {
+            return [false, 'Silverstripe 6 requires installed LiteSpeed PHP 8.3 CLI and a website using PHP 8.3 or newer.'];
         }
 
         if (!empty($dbHost) && !empty($dbUser) && !empty($dbName)) {
@@ -91,6 +92,11 @@ class int_core {
 
         list($ok, $msg) = $core->installComposerDependencies($rules, $targetFolder, $name);
         if (!$ok) return [false, $msg];
+
+        if ($name === 'phpbb') {
+            list($ok, $msg) = $core->initializePhpBB($targetFolder, $replacements);
+            if (!$ok) return [false, $msg];
+        }
 
         // 5. Import DB if defined
         list($ok, $msg) = $core->import_db($rules, $globals, $dbHost, $dbUser, $dbPass, $dbName, $tablePrefix);

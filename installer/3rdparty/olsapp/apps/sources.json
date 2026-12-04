@@ -13,7 +13,7 @@
     "composer": true,
     "sha256": "7ea35602f4d94564bbd4a16daac4af1ddcce2908e6bc252ffae5832424e72a6d",
     "directory": "silverstripe-installer-be3dd735b2d06261b839994ebf15432e09d17013",
-    "lock_sha256": "2666c66dbb849787d283c7e42941abd26725db69e6ed3fc9f3dcd3461990ecae"
+    "lock_sha256": "c8300109821bfaa6fdecaa863005b48843dd1e697865cb98dda6e1f8cafaf04f"
   },
   "wordpress": {
     "version": "7.1.5",

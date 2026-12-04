@@ -135,6 +135,13 @@ class softpanel{
 	}
 	
 	
+function websitePHP($domain) {
+    foreach ($this->auth_me('domain_list/', ['v'=>1]) as $item) {
+        if (in_array(strtolower($domain), [strtolower($item['domain'] ?? ''), 'www.'.strtolower($item['domain'] ?? '')], true)) return $item['php'] ?? '';
+    }
+    return '';
+}
+
 function domainroots(){
     $parms = ['v' => 1];
     $results = $this->auth_me("domain_list/", $parms);

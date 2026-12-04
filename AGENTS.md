@@ -106,7 +106,9 @@ Never delete a tag that servers may have installed.
   Python to check handoff/CSRF/account/loopback isolation and private metadata. Also run
   `scripts/test-sso.py`
   (single-use/concurrent/replay/expiry/loopback checks) and `scripts/test-apps.py`
-  (WordPress/Laravel installation through authenticated panel HTTP requests).
+  (WordPress/Laravel/phpBB/Silverstripe installation through authenticated panel HTTP
+  requests, including phpBB/Silverstripe administrator login). Silverstripe uses the
+  LiteSpeed PHP 8.3 CLI and requires a PHP 8.3+ website.
 - For migration 0006, run `scripts/test-sso-schema.py --seed-legacy` **before** migration,
   then migrate and run it without flags. It tests a long legacy token, digest uniqueness,
   repeated migration, old-code writes and fresh-table creation on disposable VMs only.
@@ -139,7 +141,5 @@ MongoDB's official apt repo.
 - Enable the disabled legacy application installers only after pinning/checksumming
   their official sources (beyond WordPress, Laravel,
   Silverstripe and phpBB), including the disabled optional plugin/theme downloads.
-- Exercise phpBB installation when its official release server permits VM downloads;
-  exercise Silverstripe end-to-end with a PHP 8.3+ panel CGI and website.
 - Remove legacy inline scripts/event handlers/styles so CSP can drop unsafe-inline.
 - Test MongoDB release-series upgrades explicitly; never change an existing release series automatically.

@@ -7,7 +7,9 @@ are pinned in the bundled composer.lock files, also covered by SHA256.
 
 Composer runs as the hosting account, never root. Package scripts are disabled;
 only the explicit framework setup commands run. Silverstripe requires PHP 8.3+
-for both panel CGI and website. The Laravel framework is installed without a
+for the website and uses the installed LiteSpeed PHP 8.3 CLI for Composer/build
+commands, independently of Debian's panel CGI version. Locks are resolved on PHP
+8.3 so they cannot silently require a newer runtime. The Laravel framework is installed without a
 frontend build or an authentication starter kit.
 
 Updating a pin requires downloading the official archive, checking provenance,
