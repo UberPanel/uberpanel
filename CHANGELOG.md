@@ -5,9 +5,6 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
-### Fixed
-- Restore the upgrade-hook ledger on rollback so later upgrades reapply required system/application migrations, including backups made by older updaters.
-
 ## [0.1.0-alpha.2] - 2026-12-04
 
 ### Added
@@ -35,6 +32,7 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - Mail configs use the server's own hostname (upstream shipped the author's hostname).
 
 ### Fixed
+- Restore the upgrade-hook ledger on rollback so later upgrades reapply required system/application migrations, including backups made by older updaters.
 - Preserve installed PHP applications and plugin configurations during signed updates; recover them from the pre-update backup when upgrading with an older updater.
 - Preserve the requested release version when loading Debian OS metadata in the signed installer bootstrap.
 - Support Debian 13 using MongoDB's newly available official signed 9.0 repository;
