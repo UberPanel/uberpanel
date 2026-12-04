@@ -13,6 +13,10 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - Protect olsapp actions with CSRF tokens, isolate PHP sessions, restrict direct access
   to installer internals, and repair world-readable saved application credentials.
 
+- Prevent account CGI from inheriting root-service environment secrets; verify the
+  real CGI UID and environment with a runtime canary. Keep CGI errors in private
+  panel logs rather than a predictable /tmp file or browser responses.
+
 ### Fixed
 - Improve muted and status-text contrast, editor/file-manager controls and progress
   labels; use consistent system typography and readable sidebar/viewer labels.

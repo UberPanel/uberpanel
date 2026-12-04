@@ -83,7 +83,8 @@ def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root', extra_env=N
     else:    
         panel_user = request.user.username 
     
-    env = os.environ.copy()
+    # Account PHP must not inherit secrets from the root panel service environment.
+    env = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"} if extra_env else os.environ.copy()
     env["REQUEST_METHOD"] = request.method
     env["SCRIPT_FILENAME"] = php_script_path
     env["SCRIPT_NAME"] = f"/{public_folder}/{php_file}"
@@ -133,17 +134,17 @@ def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root', extra_env=N
         )
         stdout, stderr = process.communicate(input=request.body)
 
-        if stderr and extra_env and 'UBERPANEL_OLSAPP_API' in extra_env:
+        if stderr:
             # Keep application diagnostics private; stderr otherwise disappears on CGI success.
-            log_path = Path(settings.BASE_DIR) / 'etc' / 'olsapp-errors.log'
+            log_name = 'olsapp-errors.log' if extra_env else 'php-cgi-errors.log'
+            log_path = Path(settings.BASE_DIR) / 'etc' / log_name
             fd = os.open(log_path, os.O_CREAT | os.O_APPEND | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+            os.fchmod(fd, 0o600)
             with os.fdopen(fd, 'ab') as log:
                 log.write(stderr + b'\n')
 
         if process.returncode != 0:
-            with open("/tmp/php_cgi_error.log", "a") as f:
-                f.write(f"PHP-CGI Error for {php_file}: {stderr.decode(errors='ignore')}\n")
-            return HttpResponse(f"PHP-CGI Error: {stderr.decode(errors='ignore')}", status=500)
+            return HttpResponse("Application runtime failed; check the private panel error log.", status=500)
 
         header_end = stdout.find(b"\r\n\r\n")
         if header_end == -1:

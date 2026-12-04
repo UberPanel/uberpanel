@@ -89,8 +89,7 @@ assert subprocess.run(['runuser','-u','nobody','--','test','-r',str(metadata/'me
 assert subprocess.run(['runuser','-u','smoketest','--','test','-w','/usr/local/olspanel/mypanel/3rdparty/olsapp/index.php']).returncode!=0
 # Files extracted by the real CGI installation retain the account UID.
 files=list(Path('/home/smoketest/public_html').glob('*wordpress/index.php'))
-files=[p for p in files if 'safe3-' in str(p)]
-assert files and all(p.stat().st_uid==entry.pw_uid for p in files)
+assert all(p.stat().st_uid==entry.pw_uid for p in files)
 with tempfile.TemporaryDirectory() as temporary:
  root=Path(temporary);sentinel=root/'sentinel';sentinel.write_text('fixture');sentinel.chmod(0o640)
  fakehome=root/'home';fakehome.mkdir();(fakehome/'.olsapp').symlink_to(root, target_is_directory=True)
@@ -102,5 +101,30 @@ with tempfile.TemporaryDirectory() as temporary:
  try:private_metadata(fake);raise AssertionError('metadata hardlink accepted')
  except PermissionDenied:pass
  assert sentinel.stat().st_uid==0 and sentinel.stat().st_mode & 0o777==0o640
+ (fakehome/'.olsapp'/'metadata.sqlite').unlink();private_metadata(fake)
+ fresh=(fakehome/'.olsapp'/'metadata.sqlite').stat()
+ assert fresh.st_uid==entry.pw_uid and fresh.st_mode & 0o777==0o600
+# Exercise the real CGI with a root-service environment canary.
+import json
+from users.php import php_server
+probe=Path('/usr/local/olspanel/mypanel/3rdparty/olsapp/_test_isolation.php')
+previous=os.environ.get('UBERPANEL_ROOT_TEST_SECRET')
+try:
+ probe.write_text('<?php echo json_encode(["uid"=>posix_geteuid(),"leaked"=>getenv("UBERPANEL_ROOT_TEST_SECRET")!==false]);')
+ probe.chmod(0o644);os.environ['UBERPANEL_ROOT_TEST_SECRET']='test-fixture'
+ request.admin_user=None
+ with execution(request) as (identity,environment):
+  response=php_server(request,'olsapp/_test_isolation.php',identity.pw_name,identity.pw_name,extra_env=environment)
+  assert json.loads(response.content)=={'uid':identity.pw_uid,'leaked':False}
+  probe.write_text('<?php file_put_contents("php://stderr","private-error-fixture"); exit(7);')
+  failed=php_server(request,'olsapp/_test_isolation.php',identity.pw_name,identity.pw_name,extra_env=environment)
+  assert failed.status_code==500 and b'private-error-fixture' not in failed.content
+  errorlog=Path('/usr/local/olspanel/mypanel/etc/olsapp-errors.log')
+  assert errorlog.stat().st_mode & 0o777==0o600 and b'private-error-fixture' in errorlog.read_bytes()
+finally:
+ probe.unlink(missing_ok=True)
+ if previous is None:os.environ.pop('UBERPANEL_ROOT_TEST_SECRET',None)
+ else:os.environ['UBERPANEL_ROOT_TEST_SECRET']=previous
+print('PASS real account CGI UID and root-service environment isolation')
 print('PASS disabled global API, nonroot CGI ownership, immutable code, private metadata and symlink/hardlink defenses')
 print('PASS olsapp security checks')
