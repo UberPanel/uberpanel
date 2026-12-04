@@ -71,6 +71,10 @@ After installation, set `TELEMETRY=0` in `/etc/uberpanel/telemetry.conf` and run
 `systemctl disable --now uberpanel-telemetry.timer`. To inspect the payload locally,
 use `uberpanel-telemetry heartbeat --dry-run`.
 
+MongoDB series changes require a separate administrator command and downtime.
+See [supported paths, backups and recovery limits](docs/mongodb-upgrades.md).
+Debian 13 remains on its existing 9.0 series; its unsupported 8.x source is refused.
+
 ## Updates and testing
 
 `uberpanel-update check` checks for updates; `uberpanel-update install` installs

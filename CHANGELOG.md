@@ -5,6 +5,11 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Added
+- Add an explicit root-only MongoDB 8.0 to 9.0 standalone upgrade command for
+  Debian 12, with cold backups, saved packages/checksums and authenticated data
+  verification. Retain FCV 8.0; refuse unsupported Debian 13 source upgrades.
+
 ### Security
 - Normalize bundled-application paths before selecting CGI privileges; prevent
   encoded/dot-path olsapp aliases from bypassing account isolation and private-file
