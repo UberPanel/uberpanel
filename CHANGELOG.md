@@ -5,6 +5,10 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Security
+- Disable legacy app installs without a pinned official archive and SHA256 checksum,
+  before database creation or network downloads; explain the restriction in the UI.
+
 ### Fixed
 - Support Debian 13 using MongoDB's newly available official signed 9.0 repository;
   retain MongoDB 8.0 on Debian 12 and refuse implicit release-series changes.

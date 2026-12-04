@@ -24,6 +24,7 @@ assert '/login/' not in login.url
 import argparse
 parser=argparse.ArgumentParser(description='Install apps through HTTP on a disposable smoke-test VM')
 parser.add_argument('--prefix',default='app')
+parser.add_argument('--policy-only',action='store_true')
 parser.add_argument('--apps',nargs='+',choices=['wordpress','laravel'],default=['wordpress','laravel'])
 args=parser.parse_args()
 assert re.fullmatch('[a-z][a-z0-9]{0,7}',args.prefix)
@@ -31,6 +32,13 @@ r=session.get(base+'/olsapp_view/')
 assert r.status_code==200, r.status_code
 assert 'Dashboard' in r.text, 'Application dashboard did not render'
 print('PASS application installer opens through panel authentication')
+policy=session.get(base+'/3rdparty/olsapp/index.php?view=overview&app=joomla')
+assert policy.status_code==200
+assert 'Installation is disabled until this application has a pinned official source and SHA256 checksum.' in policy.text
+assert re.search(r'<button[^>]+type="submit"[^>]+disabled',policy.text)
+print('PASS unpinned application UI disables installation with an explanation')
+if args.policy_only:
+ sys.exit(0)
 for app in args.apps:
  data={'domain':'smoke.test','http':'1','target_folder':args.prefix+'-'+app,'site_title':'VM '+app,'site_desc':'VM application test','admin_user':'appadmin','admin_pass':'App-Test-2026x','admin_email':'admin@smoke.test','db_name':args.prefix+app,'db_user':args.prefix+app,'db_pass':'DB-Test-2026x','db_host':'localhost','table_prefix':'wp_'}
  r=session.post(base+'/3rdparty/olsapp/index.php?view=start_install&app='+app,data=data,timeout=850)

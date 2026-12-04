@@ -43,6 +43,10 @@ class int_core {
             return [false, "Setup file is not valid : $rulesFile"];
         }
         
+        if (!preg_match('/^[a-f0-9]{64}$/D', $rules['download']['sha256'] ?? '')) {
+            return [false, 'Installation is disabled until this application has a pinned official source and SHA256 checksum.'];
+        }
+
         if ($name === 'silverstripe' && PHP_VERSION_ID < 80300) {
             return [false, 'Silverstripe 6 requires PHP 8.3 or newer for the panel CGI and website.'];
         }

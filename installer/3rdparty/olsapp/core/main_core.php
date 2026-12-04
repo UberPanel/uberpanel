@@ -124,6 +124,10 @@ public function download_extract(array $rules, string $targetFolder): array {
         return [false, "Invalid or missing 'download' parameters."];
     }
 
+    if (!preg_match('/^[a-f0-9]{64}$/D', $rules['download']['sha256'] ?? '')) {
+        return [false, 'Installation is disabled until this application has a pinned official source and SHA256 checksum.'];
+    }
+
     $url = $rules['download']['url'] ?? null;
     $targetName = $rules['download']['target_name'] ?? basename($url);
     $ext = strtolower($rules['download']['ext'] ?? pathinfo($targetName, PATHINFO_EXTENSION));

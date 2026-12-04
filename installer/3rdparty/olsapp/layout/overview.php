@@ -1,6 +1,8 @@
 <?php
 $app = $core->getAppByNickname($phpScriptsByCategory, $_REQUEST['app']);
 $app_name = strtolower(trim($_REQUEST['app'] ?? ''));
+$pinned_sources = json_decode(file_get_contents(__DIR__ . '/../apps/sources.json'), true);
+$install_pinned = isset($pinned_sources[$app_name]['sha256']);
 $prefix = ($app_name === 'wordpress') ? 'wp' : $app_name;
 
 // Now generate the random DB name
@@ -300,7 +302,10 @@ if ($hasUsername || $hasPassword || $hasEmail): ?>
    <br/>
 
     <!-- Submit Button -->
-    <button type="submit" class="btn btn-primary btn-block">
+    <?php if (!$install_pinned): ?>
+    <p role="status">Installation is disabled until this application has a pinned official source and SHA256 checksum.</p>
+    <?php endif; ?>
+    <button type="submit" class="btn btn-primary btn-block" <?php if (!$install_pinned) echo 'disabled'; ?>>
       Install <?php echo htmlspecialchars($app['script_name'], ENT_QUOTES, 'UTF-8'); ?>
     </button>
   </div>

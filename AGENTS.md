@@ -136,7 +136,8 @@ MongoDB's official apt repo.
 ## Open backlog (keep this list current)
 - Replace olsapp's remaining API-credential query parameter with a single-use handoff;
   review its root PHP execution and account/API authorization boundaries.
-- Pin/checksum the remaining legacy application recipes (beyond WordPress, Laravel,
+- Enable the disabled legacy application installers only after pinning/checksumming
+  their official sources (beyond WordPress, Laravel,
   Silverstripe and phpBB), including optional plugin downloads.
 - Exercise phpBB installation when its official release server permits VM downloads;
   exercise Silverstripe end-to-end with a PHP 8.3+ panel CGI and website.
