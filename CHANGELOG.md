@@ -23,6 +23,9 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
   services and scheduled jobs while retaining installed packages and scan data.
 
 ### Fixed
+- Disable ImunifyAV's dedicated apt repositories as well as its background units;
+  remove recognized obsolete app assets on upgrade and check bundled app HTML/PHP
+  and JavaScript asset markup for remote loads.
 - Honor UBERPANEL_NO_TELEMETRY=1 during installation and direct telemetry commands;
   persist installer opt-out and refresh the installed helper with hook 0009.
 - Remove mysql.W003 for external SSO tokens: index a unique SHA256 digest instead

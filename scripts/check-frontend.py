@@ -26,16 +26,22 @@ class Assets(HTMLParser):
                 errors.append(f'{self.path}: remote {tag} {name}={value}')
 
 
-for path in Path('panel').rglob('*.html'):
-    parser = Assets()
-    parser.path = path
-    parser.feed(path.read_text())
+roots = [Path('panel'), Path('installer/3rdparty/olsapp')]
+for root in roots:
+    for suffix in ('*.html', '*.php'):
+        for path in root.rglob(suffix):
+            parser = Assets()
+            parser.path = path
+            parser.feed(path.read_text(errors='replace'))
 
 for suffix in ('*.html', '*.css', '*.js'):
-    for path in Path('panel').rglob(suffix):
+    for path in (path for root in roots for path in root.rglob(suffix)):
         text = path.read_text(errors='replace')
         for match in re.finditer(r'''(?:url\(\s*['"]?|@import\s*['"])((?:https?:)?//[^\s'"\)]+)''', text):
             errors.append(f'{path}: remote CSS asset {match[1]}')
+        if path.suffix == '.js':
+            for match in re.finditer(r'''<(?:script|img|iframe|link)\b[^>]*\b(?:src|href)=["']((?:https?:)?//[^"']+)''', text, re.I):
+                errors.append(f'{path}: embedded remote asset {match[1]}')
         if 'osmanfc/olsapp' in text:
             errors.append(f'{path}: upstream application mirror')
 

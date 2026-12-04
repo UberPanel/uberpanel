@@ -17,6 +17,10 @@ preserve /etc/sysconfig/imunify360/integration.conf integration.conf
 for job in /etc/cron.d/imunify*; do
     preserve "$job" "$(basename "$job")"
 done
+# Stop unattended package refreshes for this disabled proprietary add-on.
+for source in /etc/apt/sources.list.d/imunify*.list /etc/apt/sources.list.d/imunify*.sources; do
+    preserve "$source" "$(basename "$source")"
+done
 units="$(systemctl list-unit-files 'imunify*' --no-legend --no-pager)"
 while read -r unit rest; do
     [[ "$unit" =~ ^imunify[^/]*\.(service|socket|timer|path)$ ]] || continue
