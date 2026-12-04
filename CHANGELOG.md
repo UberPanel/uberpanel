@@ -5,9 +5,31 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
-### Security
-- Disable legacy app installs without a pinned official archive and SHA256 checksum,
-  before database creation or network downloads; explain the restriction in the UI.
+## [0.1.0-alpha.2] - 2026-12-04
+
+### Added
+- New Debian 12/13 installer (`install.sh` bootstrap + `installer/setup.sh`): verifies the
+  signed release, uses only official sources (Debian, LiteSpeed repo with pinned keys,
+  PyPI, phpMyAdmin/Roundcube/acme.sh by pinned sha256). Generates unique DB, admin,
+  WebAdmin, TLS, phpMyAdmin and Roundcube secrets per install; credentials go to
+  `/root/uberpanel-credentials.txt`.
+- `uberpanel` CLI (`olspanel` kept as an alias), anonymous opt-out install telemetry
+  (`uberpanel-telemetry`, disable with `--no-telemetry` or `/etc/uberpanel/telemetry.conf`).
+- Dovecot 2.4 config for Debian 13.
+- olsapp, phpMyAdmin and Roundcube glue vendored in `installer/3rdparty/`.
+
+### Changed
+- Document signed-release installation, requirements, service ports, telemetry opt-out,
+  disposable VM smoke/security/application tests and the remaining security backlog.
+- Replace upstream UI branding with UberPanel, original SVG artwork, and a local About page retaining GPL/upstream attribution. Preserve custom branding, compatibility paths and CLI alias; refresh the login MOTD on upgrades.
+
+- Serve pinned frontend libraries, fonts and icons locally with their licenses and
+  checksum manifests; reject remote template/CSS asset loads in static checks.
+- Add a same-origin Content Security Policy. Legacy inline scripts/styles and local
+  data images remain supported; external resource origins are blocked.
+- Public IP lookup uses the installer-detected address, then the project's own endpoint
+  instead of ifconfig.me.
+- Mail configs use the server's own hostname (upstream shipped the author's hostname).
 
 ### Fixed
 - Support Debian 13 using MongoDB's newly available official signed 9.0 repository;
@@ -15,24 +37,6 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - Protect stored add-on credentials with mode 600 and remove phpMyMongo's unused
   Rainloop installer command and bundled query logs.
 
-### Security
-- Replace Roundcube credential cookies and phpMyAdmin credential URLs with one-minute, purpose-bound, single-use server-side tickets redeemed over verified loopback TLS. Fix phpMyAdmin logout redirects; preserve PHP rejection status codes and clear legacy credential cookies/configuration on upgrades.
-
-### Changed
-- Document signed-release installation, requirements, service ports, telemetry opt-out,
-  disposable VM smoke/security/application tests and the remaining security backlog.
-- Replace upstream UI branding with UberPanel, original SVG artwork, and a local About page retaining GPL/upstream attribution. Preserve custom branding, compatibility paths and CLI alias; refresh the login MOTD on upgrades.
-
-### Removed
-- Remove unused olsapp vendor demo HTML and obsolete IE shim editor snippets that
-  still referenced remote frontend assets.
-- Remove the obsolete Debian/ installer, unused Laravel/Silverstripe SQL seed dumps
-  and upstream olsapp logo files.
-- Disable ImunifyAV because its proprietary packages and default cloud data sharing
-  conflict with project requirements. Hook 0005 disables existing integration,
-  services and scheduled jobs while retaining installed packages and scan data.
-
-### Fixed
 - Disable ImunifyAV's dedicated apt repositories as well as its background units;
   remove recognized obsolete app assets on upgrade and check bundled app HTML/PHP
   and JavaScript asset markup for remote loads.
@@ -65,27 +69,6 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - LiteSpeed repo, PHP, Apache, port and acme helper scripts are shipped in
   `panel/scripts/` instead of being downloaded from olspanel.com.
 
-### Added
-- New Debian 12/13 installer (`install.sh` bootstrap + `installer/setup.sh`): verifies the
-  signed release, uses only official sources (Debian, LiteSpeed repo with pinned keys,
-  PyPI, phpMyAdmin/Roundcube/acme.sh by pinned sha256). Generates unique DB, admin,
-  WebAdmin, TLS, phpMyAdmin and Roundcube secrets per install; credentials go to
-  `/root/uberpanel-credentials.txt`.
-- `uberpanel` CLI (`olspanel` kept as an alias), anonymous opt-out install telemetry
-  (`uberpanel-telemetry`, disable with `--no-telemetry` or `/etc/uberpanel/telemetry.conf`).
-- Dovecot 2.4 config for Debian 13.
-- olsapp, phpMyAdmin and Roundcube glue vendored in `installer/3rdparty/`.
-
-### Changed
-- Serve pinned frontend libraries, fonts and icons locally with their licenses and
-  checksum manifests; reject remote template/CSS asset loads in static checks.
-- Add a same-origin Content Security Policy. Legacy inline scripts/styles and local
-  data images remain supported; external resource origins are blocked.
-- Public IP lookup uses the installer-detected address, then the project's own endpoint
-  instead of ifconfig.me.
-- Mail configs use the server's own hostname (upstream shipped the author's hostname).
-
-### Fixed
 - Mail delivery on Debian 13 (Dovecot 2.4): Postfix now delivers through Dovecot LMTP
   instead of the `deliver` pipe, which could not read the TLS key as `vmail`.
 - DNS on Debian 13 (PowerDNS 4.9): add the `domains.options`/`catalog` columns.
@@ -93,13 +76,25 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
   now created on demand (upstream sent an error message as the password).
 - Servers upgraded from OLSPanel move to LMTP delivery (`upgrade.d/0002`).
 
-### Security (unreleased)
-- Per-user phpMyAdmin password files are now mode 600; existing ones are fixed by `upgrade.d/0001`.
-
 ### Removed
+- Remove unused olsapp vendor demo HTML and obsolete IE shim editor snippets that
+  still referenced remote frontend assets.
+- Remove the obsolete Debian/ installer, unused Laravel/Silverstripe SQL seed dumps
+  and upstream olsapp logo files.
+- Disable ImunifyAV because its proprietary packages and default cloud data sharing
+  conflict with project requirements. Hook 0005 disables existing integration,
+  services and scheduled jobs while retaining installed packages and scan data.
+
 - RainLoop webmail (Roundcube only).
 
 ### Security
+- Disable legacy app installs without a pinned official archive and SHA256 checksum,
+  before database creation or network downloads; explain the restriction in the UI.
+
+- Replace Roundcube credential cookies and phpMyAdmin credential URLs with one-minute, purpose-bound, single-use server-side tickets redeemed over verified loopback TLS. Fix phpMyAdmin logout redirects; preserve PHP rejection status codes and clear legacy credential cookies/configuration on upgrades.
+
+- Per-user phpMyAdmin password files are now mode 600; existing ones are fixed by `upgrade.d/0001`.
+
 - olsapp PrestaShop, Drupal and Laravel installers generate random keys and salts instead
   of shipping fixed ones; Laravel installs with `APP_DEBUG=false`.
 
