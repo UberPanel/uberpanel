@@ -128,3 +128,31 @@ finally:
 print('PASS real account CGI UID and root-service environment isolation')
 print('PASS disabled global API, nonroot CGI ownership, immutable code, private metadata and symlink/hardlink defenses')
 print('PASS olsapp security checks')
+
+# Route aliases must receive the same account isolation and private-file policy.
+import inspect
+from unittest.mock import patch
+from django.http import Http404, HttpResponse
+from users.views import web_server
+from users.php import confined_3rdparty_path
+route = inspect.unwrap(web_server)
+for alias in ('./olsapp/index.php', '%6flsapp/index.php', 'olsapp//index.php'):
+ with patch('users.views.php_server', return_value=HttpResponse('fixture')) as cgi:
+  route(request, alias)
+  assert cgi.call_args.kwargs['PHP_USER'] == entry.pw_name, alias
+  assert cgi.call_args.kwargs['extra_env']['UBERPANEL_OLSAPP_API'], alias
+for alias in ('./olsapp/conf.php', '%6flsapp/conf.php', '%256flsapp/index.php'):
+ try:route(request, alias);raise AssertionError('private alias accepted: '+alias)
+ except Http404:pass
+alias = Path('/usr/local/olspanel/mypanel/3rdparty/_test_olsapp_alias')
+try:
+ alias.symlink_to('olsapp', target_is_directory=True)
+ try:confined_3rdparty_path('_test_olsapp_alias/index.php');raise AssertionError('symlink alias accepted')
+ except Http404:pass
+finally:alias.unlink(missing_ok=True)
+print('PASS normalized route account isolation, private-file aliases, repeated encoding and filesystem aliases')
+
+with patch('users.views.php_server', return_value=HttpResponse('fixture')) as cgi, patch('users.views.get_plugin_headers', return_value={}), patch('users.views.get_plugin_config_value', return_value=None):
+ route(request, 'roundcube/')
+ assert cgi.call_args.args[1] == 'roundcube/'
+print('PASS bundled application directory URL retains its trailing slash')

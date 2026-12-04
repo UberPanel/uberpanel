@@ -6,6 +6,9 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 ## [Unreleased]
 
 ### Security
+- Normalize bundled-application paths before selecting CGI privileges; prevent
+  encoded/dot-path olsapp aliases from bypassing account isolation and private-file
+  restrictions. Reject filesystem aliases and repeatedly encoded paths.
 - Replace olsapp's browser API credentials with a session-bound, single-use handoff;
   execute PHP as the hosting account against immutable root-owned installer code.
 - Authorize only scoped loopback installer API operations with request-lifetime

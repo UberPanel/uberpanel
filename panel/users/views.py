@@ -3026,11 +3026,10 @@ def web_server(request, php_file):
 
     plugin_name = None
     try:
-        if php_file:
-            php_path = php_file.split('?', 1)[0].strip('/')
-            parts = php_path.split('/')
-            if parts and parts[0]:
-                plugin_name = parts[0]
+        from .php import confined_3rdparty_path
+        candidate, relative = confined_3rdparty_path(php_file)
+        php_file = relative + ('/' if str(php_file).split('?', 1)[0].endswith('/') else '')
+        plugin_name = relative.split('/', 1)[0]
 
         if plugin_name == 'olsapp':
             from .olsapp_security import execution

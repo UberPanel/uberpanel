@@ -15,7 +15,7 @@ def confined_3rdparty_path(php_file):
     """Return a canonical path confined below BASE_DIR/3rdparty."""
     raw = unquote(str(php_file or '')).split('?', 1)[0]
 
-    if not raw or '\x00' in raw or '\\' in raw:
+    if not raw or '\x00' in raw or '\\' in raw or '%' in raw:
         raise Http404()
 
     relative = Path(raw)
@@ -30,12 +30,16 @@ def confined_3rdparty_path(php_file):
     except ValueError as exc:
         raise Http404() from exc
 
+    # Never execute through filesystem aliases: routing and CGI must agree.
+    if candidate != plugin_root / relative:
+        raise Http404()
+
     return candidate, relative.as_posix()
 
 
 def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root', extra_env=None):
     public_folder = '3rdparty'
-    raw_file = unquote(str(php_file or '')).split('?', 1)[0]
+    raw_file = str(php_file or '').split('?', 1)[0]
     # Validate before redirecting or reading plugin configuration.
     _, safe_relative = confined_3rdparty_path(raw_file)
 
