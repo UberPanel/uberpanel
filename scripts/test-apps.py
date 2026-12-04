@@ -37,6 +37,17 @@ assert policy.status_code==200
 assert 'Installation is disabled until this application has a pinned official source and SHA256 checksum.' in policy.text
 assert re.search(r'<button[^>]+type="submit"[^>]+disabled',policy.text)
 print('PASS unpinned application UI disables installation with an explanation')
+for action in ('install_plugin', 'install_themes'):
+ blocked = session.post(base+'/3rdparty/olsapp/index.php?view='+action, data={'slug':'test', 'ols_id':'invalid'})
+ assert blocked.status_code == 410, (action, blocked.status_code)
+ assert blocked.json()['success'] is False
+ assert 'SHA256' in blocked.json()['message']
+for action in ('search_plugin', 'wordpress_themes_search'):
+ blocked = session.get(base+'/3rdparty/olsapp/index.php?view='+action+'&ols_id=invalid')
+ assert blocked.status_code == 200
+ assert 'downloads are disabled until pinned official sources and SHA256 checksums' in blocked.text
+ assert 'installPlugin(' not in blocked.text and 'installThemes(' not in blocked.text
+print('PASS unpinned optional plugin/theme endpoints reject before database or network access; UI explains restriction')
 if args.policy_only:
  sys.exit(0)
 for app in args.apps:

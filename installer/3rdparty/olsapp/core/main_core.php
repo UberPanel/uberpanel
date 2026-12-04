@@ -2150,13 +2150,7 @@ public function get_valid_wp_db_connection($metadataDb,$id) {
 
 
 public function get_plugin_icon_url($plugin) {
-    if (!empty($plugin['icons']['1x'])) {
-        return $plugin['icons']['1x'];
-    } elseif (!empty($plugin['icons']['default'])) {
-        return $plugin['icons']['default'];
-    }
-    // fallback image
-    return 'https://ps.w.org/' . $plugin['slug'] . '/assets/icon-128x128.png';
+    return '/media/vendor/tabler/info-circle.svg';
 }
 
 

@@ -138,7 +138,7 @@ MongoDB's official apt repo.
   review its root PHP execution and account/API authorization boundaries.
 - Enable the disabled legacy application installers only after pinning/checksumming
   their official sources (beyond WordPress, Laravel,
-  Silverstripe and phpBB), including optional plugin downloads.
+  Silverstripe and phpBB), including the disabled optional plugin/theme downloads.
 - Exercise phpBB installation when its official release server permits VM downloads;
   exercise Silverstripe end-to-end with a PHP 8.3+ panel CGI and website.
 - Remove legacy inline scripts/event handlers/styles so CSP can drop unsafe-inline.

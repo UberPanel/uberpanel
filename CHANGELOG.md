@@ -5,6 +5,9 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Security
+- Disable unpinned optional WordPress plugin/theme downloads before database/network access; remove remote catalogue previews and explain the restriction.
+
 ## [0.1.0-alpha.2] - 2026-12-04
 
 ### Added
