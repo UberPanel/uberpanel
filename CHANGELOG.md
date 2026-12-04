@@ -14,6 +14,8 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - Replace upstream UI branding with UberPanel, original SVG artwork, and a local About page retaining GPL/upstream attribution. Preserve custom branding, compatibility paths and CLI alias; refresh the login MOTD on upgrades.
 
 ### Removed
+- Remove unused olsapp vendor demo HTML and obsolete IE shim editor snippets that
+  still referenced remote frontend assets.
 - Remove the obsolete Debian/ installer, unused Laravel/Silverstripe SQL seed dumps
   and upstream olsapp logo files.
 - Disable ImunifyAV because its proprietary packages and default cloud data sharing
