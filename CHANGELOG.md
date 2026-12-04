@@ -17,6 +17,8 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
   services and scheduled jobs while retaining installed packages and scan data.
 
 ### Fixed
+- Honor UBERPANEL_NO_TELEMETRY=1 during installation and direct telemetry commands;
+  persist installer opt-out and refresh the installed helper with hook 0009.
 - Remove mysql.W003 for external SSO tokens: index a unique SHA256 digest instead
   of VARCHAR(500), preserve long existing tokens, and keep old-code writes usable
   after rollback. Migration 0006 adopts the SQL-managed table safely and is resumable.

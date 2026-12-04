@@ -35,7 +35,7 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
-[[ "${UBERPANEL_TELEMETRY:-1}" == "0" ]] && TELEMETRY=0
+[[ "${UBERPANEL_TELEMETRY:-1}" == "0" || "${UBERPANEL_NO_TELEMETRY:-0}" == "1" ]] && TELEMETRY=0
 [[ -n "$SRC" ]] || SRC="$(cd "$(dirname "$0")/.." && pwd)"
 INST="$SRC/installer"
 
