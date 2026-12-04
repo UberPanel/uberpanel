@@ -141,4 +141,4 @@ MongoDB's official apt repo.
 - Exercise phpBB installation when its official release server permits VM downloads;
   exercise Silverstripe end-to-end with a PHP 8.3+ panel CGI and website.
 - Remove legacy inline scripts/event handlers/styles so CSP can drop unsafe-inline.
-- Re-evaluate official MongoDB server packages for Debian 13 before enabling that add-on.
+- Test MongoDB release-series upgrades explicitly; never change an existing release series automatically.

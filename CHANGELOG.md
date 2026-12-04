@@ -5,6 +5,12 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Fixed
+- Support Debian 13 using MongoDB's newly available official signed 9.0 repository;
+  retain MongoDB 8.0 on Debian 12 and refuse implicit release-series changes.
+- Protect stored add-on credentials with mode 600 and remove phpMyMongo's unused
+  Rainloop installer command and bundled query logs.
+
 ### Security
 - Replace Roundcube credential cookies and phpMyAdmin credential URLs with one-minute, purpose-bound, single-use server-side tickets redeemed over verified loopback TLS. Fix phpMyAdmin logout redirects; preserve PHP rejection status codes and clear legacy credential cookies/configuration on upgrades.
 
@@ -35,8 +41,8 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
   with pinned official sources and SHA256 verification. Bundle Composer locks and
   run dependency installation as the hosting account. Missing recipes fail locally;
   remove the upstream version callback and refresh installed olsapp with hook 0008.
-- MongoDB add-on uses MongoDB's official signed-by 8.0 repository on Debian 12,
-  rejects unavailable Debian 13 server packages before modifying the system, and
+- MongoDB add-on uses MongoDB's official signed-by repositories (8.0 on Debian 12,
+  9.0 on Debian 13), refuses unsupported systems before modifying the system, and
   provisions credentials without JavaScript interpolation or password logging.
   Authentication is enabled before the localhost-only server starts.
 - PostgreSQL add-on honors the requested admin role, rejects missing passwords,

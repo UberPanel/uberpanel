@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# MongoDB 8.0, using the official signed repository only.
+# Official signed MongoDB repositories: Debian 12 / 8.0, Debian 13 / 9.0.
 set -Eeuo pipefail
 [[ $EUID -eq 0 ]] || { echo 'Run as root.' >&2; exit 1; }
 . /etc/os-release
-if [[ "$ID" != debian || "$VERSION_ID" != 12 ]]; then
-    echo 'MongoDB server add-on is supported on Debian 12 only. MongoDB does not currently publish mongodb-org server packages for Debian 13; no changes made.' >&2
-    exit 1
-fi
+[[ "$ID" == debian ]] || { echo 'MongoDB add-on requires Debian 12 or 13.' >&2; exit 1; }
+case "$VERSION_ID" in
+    12) mongo_version=8.0; mongo_key_version=8.0; suite=bookworm ;;
+    13) mongo_version=9.0; mongo_key_version=9; suite=trixie ;;
+    *) echo 'MongoDB add-on requires Debian 12 or 13; no changes made.' >&2; exit 1 ;;
+esac
 ADMIN_USER="${1:-}"
 ADMIN_PASS="${2:-}"
 [[ -n "$ADMIN_USER" && -n "$ADMIN_PASS" ]] || {
@@ -14,9 +16,12 @@ ADMIN_PASS="${2:-}"
 }
 arch="$(dpkg --print-architecture)"
 [[ "$arch" == amd64 ]] || { echo 'MongoDB Debian server packages require amd64.' >&2; exit 1; }
-if command -v mongod >/dev/null && ! mongod --version | sed -n '1p' | grep -q 'v8\.'; then
-    echo 'An older MongoDB server exists. Upgrade it using the official MongoDB upgrade procedure before rerunning this add-on.' >&2
-    exit 1
+if command -v mongod >/dev/null; then
+    installed_version="$(mongod --version)"
+    if [[ "$installed_version" != "db version v${mongo_version}."* ]]; then
+        echo "An existing MongoDB server uses a different release series. Follow MongoDB's official upgrade procedure to $mongo_version before rerunning this add-on." >&2
+        exit 1
+    fi
 fi
 PROJECT_DIR="$(cat /etc/olspanel/base_dir)"
 ADDONS="$(cd "$(dirname "$0")" && pwd)/addons"
@@ -25,10 +30,10 @@ apt-get update -q
 apt-get install -y -q curl gnupg python3-yaml php-mongodb
 key="$(mktemp)"
 trap 'rm -f "$key"' EXIT
-curl --fail --silent --show-error --location https://pgp.mongodb.com/server-8.0.asc -o "$key"
-gpg --batch --yes --dearmor -o /usr/share/keyrings/mongodb-server-8.0.gpg "$key"
-chmod 644 /usr/share/keyrings/mongodb-server-8.0.gpg
-printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg] https://repo.mongodb.org/apt/debian bookworm/mongodb-org/8.0 main' > /etc/apt/sources.list.d/mongodb-org-8.0.list
+curl --fail --silent --show-error --location "https://pgp.mongodb.com/server-$mongo_key_version.asc" -o "$key"
+gpg --batch --yes --dearmor -o "/usr/share/keyrings/mongodb-server-$mongo_key_version.gpg" "$key"
+chmod 644 "/usr/share/keyrings/mongodb-server-$mongo_key_version.gpg"
+printf '%s\n' "deb [arch=amd64 signed-by=/usr/share/keyrings/mongodb-server-$mongo_key_version.gpg] https://repo.mongodb.org/apt/debian $suite/mongodb-org/$mongo_version main" > "/etc/apt/sources.list.d/mongodb-org-$mongo_version.list"
 apt-get update -q
 apt-get install -y -q mongodb-org mongodb-mongosh
 # Enable authorization before starting; the localhost exception permits only the

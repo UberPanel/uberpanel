@@ -2651,7 +2651,7 @@ def install_composer(request):
 @alogin_required
 def phpmymongos(request):
     release = platform.freedesktop_os_release()
-    supported = release.get('ID') == 'debian' and release.get('VERSION_ID') == '12'
+    supported = release.get('ID') == 'debian' and release.get('VERSION_ID') in ('12', '13') and platform.machine() == 'x86_64'
     installed = os.path.isfile('/usr/bin/mongod')
     return render(request, 'whm/mongodb.html', {
         "install_available": installed,
@@ -2663,8 +2663,8 @@ def phpmymongos(request):
 @alogin_required
 def install_mongodb(request):
     release = platform.freedesktop_os_release()
-    if release.get('ID') != 'debian' or release.get('VERSION_ID') != '12':
-        return HttpResponse('MongoDB server packages are currently unavailable for Debian 13; no changes made.', status=400)
+    if release.get('ID') != 'debian' or release.get('VERSION_ID') not in ('12', '13') or platform.machine() != 'x86_64':
+        return HttpResponse('MongoDB add-on requires Debian 12 or 13 on amd64; no changes made.', status=400)
     try:
        
         
@@ -2684,13 +2684,13 @@ def install_mongodb(request):
                 if not os.path.exists(common_user_password_file):
                     # Optional: replace with your own generate_password() helper
                     common_user_password = generate_password()
-                    with open(common_user_password_file, 'w') as f:
+                    fd = os.open(common_user_password_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                    with os.fdopen(fd, 'w') as f:
                         f.write(common_user_password)
                 else:
                     with open(common_user_password_file, 'r') as f:
                         common_user_password = f.read().strip()
-                    
-           
+                os.chmod(common_user_password_file, 0o600)
 
                 admin_user = "admin"
                 admin_pass = common_user_password

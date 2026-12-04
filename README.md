@@ -94,6 +94,5 @@ fixtures and must report **0 failed**. See [AGENTS.md](AGENTS.md#testing) for de
 
 GPL-3.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party bundled assets
 retain their own licenses and provenance manifests. ImunifyAV is disabled because
-its proprietary packages conflict with project requirements. MongoDB's optional
-server add-on currently supports Debian 12 only; Debian 13 is rejected before
-installation. PostgreSQL uses Debian's packages.
+its proprietary packages conflict with project requirements. MongoDB's optional server add-on uses its official signed repositories: 8.0 on
+Debian 12 and 9.0 on Debian 13 (amd64). PostgreSQL uses Debian's packages.
