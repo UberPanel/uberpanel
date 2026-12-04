@@ -10,7 +10,8 @@ so every release you publish is installed on real servers. Treat releasing as pr
 
 ## Hard rules
 1. **No external fetches** except official upstream sources: Debian mirrors, `repo.litespeed.sh`,
-   PyPI, GitHub Releases of this repo, Let's Encrypt/acme.sh, and vendor repos the user explicitly
+   PyPI, GitHub Releases of this repo, Let's Encrypt/acme.sh, pinned/checksummed official
+   application/asset sources and locked Composer dependencies, and vendor repos the user explicitly
    chose (MongoDB, PostgreSQL). Never add a download from olspanel.com, cp.olspanel.com, a CDN, or a
    random URL. Vendor scripts/assets into the repo instead. `scripts/check.sh` fails on olspanel URLs.
 2. **No closed-source binaries**, no license checks, no phone-home beyond the documented, opt-out
@@ -91,12 +92,31 @@ Never delete a tag that servers may have installed.
 - Lost key: servers can't verify new releases; fix needs a manual `allowed_signers` update on each server.
 
 ## Testing
-- Static: `scripts/check.sh`.
-- VM (on the maintainer's machine): Debian cloud images under `~/vms/` run with plain QEMU/KVM; SSH via
-  forwarded port. Install with the installer, then test updates by serving `dist/` over HTTP and running
-  `UBERPANEL_API_URL=... UBERPANEL_RELEASE_URL=... uberpanel-update install X.Y.Z` (see the updater docstring).
-- Over ssh never use `pkill -f <pattern>` — it matches and kills your own ssh command. Use pid files.
-- Panel smoke test: `/login/` returns 200 over HTTPS on the panel port, admin login works, `/whm/` loads.
+- Static: `scripts/check.sh` (includes shell/Python syntax, forbidden upstream URLs,
+  remote frontend loads and vendored-asset checksums). Run before every commit.
+- Use disposable Debian 12 **and** 13 QEMU/KVM genericcloud VMs under `~/vms/`,
+  bootstrapped with cloud-init and SSH forwarding. Containers do not exercise systemd.
+- Fresh source install: `git archive --prefix=src/ HEAD | ssh root@vm 'tar -x -C /root'`,
+  then `bash /root/src/install.sh --local /root/src --yes --no-telemetry` on the VM.
+- Run `bash /root/src/scripts/smoke-test.sh` as root. It creates a hosting account,
+  site/database, mailbox and SSO fixtures; checks services, PHP HTTP/HTTPS, DNS,
+  mailbox delivery/IMAP, panel login, both application SSO flows and updater/telemetry
+  commands. Require the final summary to report **0 failed**. Do not run on production.
+- After smoke fixtures exist, use the panel venv Python to run `scripts/test-sso.py`
+  (single-use/concurrent/replay/expiry/loopback checks) and `scripts/test-apps.py`
+  (WordPress/Laravel installation through authenticated panel HTTP requests).
+- For migration 0006, run `scripts/test-sso-schema.py --seed-legacy` **before** migration,
+  then migrate and run it without flags. It tests a long legacy token, digest uniqueness,
+  repeated migration, old-code writes and fresh-table creation on disposable VMs only.
+- Test signed updates by serving `dist/` and release metadata over HTTP and running
+  `UBERPANEL_API_URL=... UBERPANEL_RELEASE_URL=... uberpanel-update install X.Y.Z`
+  (see updater docstring). Before release, test source installs and updates on both OSes.
+  After publishing, test clean `install.sh --prerelease` installs, alpha.1 → alpha.2
+  through the signed updater, smoke tests and `uberpanel-update rollback`.
+- Over SSH never use `pgrep -f`/`pkill -f`: they can match the SSH command itself.
+  Use PID files. Under `pipefail`, avoid `cmd | grep -q`/`cmd | head` SIGPIPE failures;
+  capture output first. Use curl/requests with local credentials and CSRF tokens for
+  self-signed HTTPS; keep credentials and installer output out of chat logs.
 
 ## Updater behaviour (`uberpanel-update`)
 `check` → writes `<panel>/etc/update` when newer. `install [VER]` → download, verify signature + sha256,
@@ -114,8 +134,11 @@ modules plus phpPgAdmin/phpMyMongo zips. PHP extensions come from Debian package
 MongoDB's official apt repo.
 
 ## Open backlog (keep this list current)
-- Serve CDN assets (bootstrap, fontawesome, jquery…) locally.
-- Rebrand UI (name/logo), keep attribution.
-- Webmail/phpMyAdmin SSO: stop passing plaintext passwords in cookies / GET params.
-- olsapp: Laravel/SilverStripe/phpBB installers still download from github.com/osmanfc/olsapp releases.
-- Update the AGENTS.md "Testing" section for `scripts/smoke-test.sh`.
+- Replace olsapp's remaining API-credential query parameter with a single-use handoff;
+  review its root PHP execution and account/API authorization boundaries.
+- Pin/checksum the remaining legacy application recipes (beyond WordPress, Laravel,
+  Silverstripe and phpBB), including optional plugin downloads.
+- Exercise phpBB installation when its official release server permits VM downloads;
+  exercise Silverstripe end-to-end with a PHP 8.3+ panel CGI and website.
+- Remove legacy inline scripts/event handlers/styles so CSP can drop unsafe-inline.
+- Re-evaluate official MongoDB server packages for Debian 13 before enabling that add-on.

@@ -9,9 +9,13 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - Replace Roundcube credential cookies and phpMyAdmin credential URLs with one-minute, purpose-bound, single-use server-side tickets redeemed over verified loopback TLS. Fix phpMyAdmin logout redirects; preserve PHP rejection status codes and clear legacy credential cookies/configuration on upgrades.
 
 ### Changed
+- Document signed-release installation, requirements, service ports, telemetry opt-out,
+  disposable VM smoke/security/application tests and the remaining security backlog.
 - Replace upstream UI branding with UberPanel, original SVG artwork, and a local About page retaining GPL/upstream attribution. Preserve custom branding, compatibility paths and CLI alias; refresh the login MOTD on upgrades.
 
 ### Removed
+- Remove the obsolete Debian/ installer, unused Laravel/Silverstripe SQL seed dumps
+  and upstream olsapp logo files.
 - Disable ImunifyAV because its proprietary packages and default cloud data sharing
   conflict with project requirements. Hook 0005 disables existing integration,
   services and scheduled jobs while retaining installed packages and scan data.
