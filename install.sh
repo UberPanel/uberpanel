@@ -22,10 +22,10 @@ SIG_IDENTITY="release@uberpanel"
 # Keep in sync with installer/keys/allowed_signers (scripts/check.sh enforces it).
 ALLOWED_SIGNERS='release@uberpanel namespaces="uberpanel-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEl66d5/1DXaL+PO1IKCmbgDnRDUvnv3hzde7JyuOy3'
 
-VERSION="" PRERELEASE=0 LOCAL="" PASS=()
+RELEASE_VERSION="" PRERELEASE=0 LOCAL="" PASS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --version) VERSION="${2#v}"; shift 2 ;;
+    --version) RELEASE_VERSION="${2#v}"; shift 2 ;;
     --prerelease) PRERELEASE=1; shift ;;
     --local) LOCAL="$2"; shift 2 ;;
     --php|--port) PASS+=("$1" "$2"); shift 2 ;;
@@ -59,8 +59,8 @@ fi
 WORK="$(mktemp -d /tmp/uberpanel-install.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 
-if [[ -z "$VERSION" ]]; then
-  VERSION="$(curl -fsSL -H 'Accept: application/vnd.github+json' \
+if [[ -z "$RELEASE_VERSION" ]]; then
+  RELEASE_VERSION="$(curl -fsSL -H 'Accept: application/vnd.github+json' \
       "https://api.github.com/repos/$REPO/releases?per_page=30" | PRE="$PRERELEASE" python3 -c '
 import json, os, sys
 pre = os.environ["PRE"] == "1"
@@ -69,12 +69,12 @@ for r in json.load(sys.stdin):
         continue
     print(r["tag_name"].lstrip("v")); break
 ')"
-  [[ -n "$VERSION" ]] || die "no published release found (try --prerelease)"
+  [[ -n "$RELEASE_VERSION" ]] || die "no published release found (try --prerelease)"
 fi
 
-echo "==> Uberpanel $VERSION"
-base="https://github.com/$REPO/releases/download/v$VERSION"
-tarball="uberpanel-$VERSION.tar.gz"
+echo "==> Uberpanel $RELEASE_VERSION"
+base="https://github.com/$REPO/releases/download/v$RELEASE_VERSION"
+tarball="uberpanel-$RELEASE_VERSION.tar.gz"
 for f in "$tarball" SHA256SUMS SHA256SUMS.sig; do
   curl -fsSL --retry 3 -o "$WORK/$f" "$base/$f" || die "download failed: $base/$f"
 done
@@ -89,6 +89,6 @@ echo "==> signature and checksum OK"
 
 mkdir -p "$WORK/src"
 tar -xzf "$WORK/$tarball" -C "$WORK/src" --no-same-owner
-SRC="$WORK/src/uberpanel-$VERSION"
+SRC="$WORK/src/uberpanel-$RELEASE_VERSION"
 [[ -f "$SRC/installer/setup.sh" ]] || die "release archive is missing installer/setup.sh"
 bash "$SRC/installer/setup.sh" --source "$SRC" "${PASS[@]}"

@@ -5,6 +5,9 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Fixed
+- Preserve the requested release version when loading Debian OS metadata in the signed installer bootstrap.
+
 ## [0.1.0-alpha.2] - 2026-12-04
 
 ### Added
