@@ -435,208 +435,51 @@ template {
     margin: auto 0 auto 18px
 }
 
-@keyframes bounceInRight {
-    0%,60%,75%,90%,to {
-        animation-timing-function: cubic-bezier(.215,.61,.355,1)
-    }
-
-    0% {
-        opacity: 0;
-        transform: translate3d(3000px,0,0)
-    }
-
-    60% {
-        opacity: 1;
-        transform: translate3d(-25px,0,0)
-    }
-
-    75% {
-        transform: translate3d(10px,0,0)
-    }
-
-    90% {
-        transform: translate3d(-5px,0,0)
-    }
-
-    to {
-        transform: none
-    }
+/* Keep Vue's transition class contract; use non-spatial feedback. */
+@keyframes toastAppear {
+    from { opacity: 0 }
+    to { opacity: 1 }
 }
 
-@keyframes bounceOutRight {
-    40% {
-        opacity: 1;
-        transform: translate3d(-20px,0,0)
-    }
-
-    to {
-        opacity: 0;
-        transform: translate3d(1000px,0,0)
-    }
-}
-
-@keyframes bounceInLeft {
-    0%,60%,75%,90%,to {
-        animation-timing-function: cubic-bezier(.215,.61,.355,1)
-    }
-
-    0% {
-        opacity: 0;
-        transform: translate3d(-3000px,0,0)
-    }
-
-    60% {
-        opacity: 1;
-        transform: translate3d(25px,0,0)
-    }
-
-    75% {
-        transform: translate3d(-10px,0,0)
-    }
-
-    90% {
-        transform: translate3d(5px,0,0)
-    }
-
-    to {
-        transform: none
-    }
-}
-
-@keyframes bounceOutLeft {
-    20% {
-        opacity: 1;
-        transform: translate3d(20px,0,0)
-    }
-
-    to {
-        opacity: 0;
-        transform: translate3d(-2000px,0,0)
-    }
-}
-
-@keyframes bounceInUp {
-    0%,60%,75%,90%,to {
-        animation-timing-function: cubic-bezier(.215,.61,.355,1)
-    }
-
-    0% {
-        opacity: 0;
-        transform: translate3d(0,3000px,0)
-    }
-
-    60% {
-        opacity: 1;
-        transform: translate3d(0,-20px,0)
-    }
-
-    75% {
-        transform: translate3d(0,10px,0)
-    }
-
-    90% {
-        transform: translate3d(0,-5px,0)
-    }
-
-    to {
-        transform: translateZ(0)
-    }
-}
-
-@keyframes bounceOutUp {
-    20% {
-        transform: translate3d(0,-10px,0)
-    }
-
-    40%,45% {
-        opacity: 1;
-        transform: translate3d(0,20px,0)
-    }
-
-    to {
-        opacity: 0;
-        transform: translate3d(0,-2000px,0)
-    }
-}
-
-@keyframes bounceInDown {
-    0%,60%,75%,90%,to {
-        animation-timing-function: cubic-bezier(.215,.61,.355,1)
-    }
-
-    0% {
-        opacity: 0;
-        transform: translate3d(0,-3000px,0)
-    }
-
-    60% {
-        opacity: 1;
-        transform: translate3d(0,25px,0)
-    }
-
-    75% {
-        transform: translate3d(0,-10px,0)
-    }
-
-    90% {
-        transform: translate3d(0,5px,0)
-    }
-
-    to {
-        transform: none
-    }
-}
-
-@keyframes bounceOutDown {
-    20% {
-        transform: translate3d(0,10px,0)
-    }
-
-    40%,45% {
-        opacity: 1;
-        transform: translate3d(0,-20px,0)
-    }
-
-    to {
-        opacity: 0;
-        transform: translate3d(0,2000px,0)
-    }
+@keyframes toastDismiss {
+    from { opacity: 1 }
+    to { opacity: 0 }
 }
 
 .Vue-Toastification__bounce-enter-active.top-left,.Vue-Toastification__bounce-enter-active.bottom-left {
-    animation-name: bounceInLeft
+    animation-name: toastAppear
 }
 
 .Vue-Toastification__bounce-enter-active.top-right,.Vue-Toastification__bounce-enter-active.bottom-right {
-    animation-name: bounceInRight
+    animation-name: toastAppear
 }
 
 .Vue-Toastification__bounce-enter-active.top-center {
-    animation-name: bounceInDown
+    animation-name: toastAppear
 }
 
 .Vue-Toastification__bounce-enter-active.bottom-center {
-    animation-name: bounceInUp
+    animation-name: toastAppear
 }
 
 .Vue-Toastification__bounce-leave-active:not(.disable-transition).top-left,.Vue-Toastification__bounce-leave-active:not(.disable-transition).bottom-left {
-    animation-name: bounceOutLeft
+    animation-name: toastDismiss
 }
 
 .Vue-Toastification__bounce-leave-active:not(.disable-transition).top-right,.Vue-Toastification__bounce-leave-active:not(.disable-transition).bottom-right {
-    animation-name: bounceOutRight
+    animation-name: toastDismiss
 }
 
 .Vue-Toastification__bounce-leave-active:not(.disable-transition).top-center {
-    animation-name: bounceOutUp
+    animation-name: toastDismiss
 }
 
 .Vue-Toastification__bounce-leave-active:not(.disable-transition).bottom-center {
-    animation-name: bounceOutDown
+    animation-name: toastDismiss
 }
 
 .Vue-Toastification__bounce-leave-active,.Vue-Toastification__bounce-enter-active {
-    animation-duration: .75s;
+    animation-duration: .15s;
     animation-fill-mode: both
 }
 
@@ -3475,7 +3318,7 @@ main .spinner>div {
     background: var(--iconPrimary);
     border-radius: 100%;
     display: inline-block;
-    animation: sk-bouncedelay 1.4s infinite ease-in-out both
+    animation: loadingPulse 1.4s infinite ease-in-out both
 }
 
 main .spinner .bounce1 {
@@ -4553,4 +4396,28 @@ margin-top:20px;
 
 .subfolder-list .action:hover {
     background-color: #e0f7fa;
+}
+
+/* Feedback remains visible; short finite animations retain Vue's end callbacks. */
+@keyframes loadingPulse {
+    0%, 80%, 100% { opacity: 1 }
+    40% { opacity: .4 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .Vue-Toastification__toast,
+    .Vue-Toastification__container,
+    .Vue-Toastification__bounce-move {
+        transition-duration: .001s !important;
+    }
+    .Vue-Toastification__bounce-enter-active,
+    .Vue-Toastification__bounce-leave-active {
+        animation-duration: .001s !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+    }
+    main .spinner > div {
+        animation: none;
+        opacity: 1;
+    }
 }

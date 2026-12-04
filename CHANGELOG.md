@@ -21,6 +21,9 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
   panel logs rather than a predictable /tmp file or browser responses.
 
 ### Fixed
+- Replace the remaining eight toast bounce transitions with stationary 150ms fades;
+  use finite 1ms reduced-motion transitions to preserve animation completion callbacks
+  and keep the compatibility loading indicator steady when reduced motion is requested.
 - Improve muted and status-text contrast, editor/file-manager controls and progress
   labels; use consistent system typography and readable sidebar/viewer labels.
 - Give sidebar branding breathing room and retain visible keyboard focus.

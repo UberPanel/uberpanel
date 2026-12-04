@@ -142,7 +142,6 @@ MongoDB's official apt repo.
   their official sources (beyond WordPress, Laravel,
   Silverstripe and phpBB), including the disabled optional plugin/theme downloads.
 - Remove legacy inline scripts/event handlers/styles so CSP can drop unsafe-inline.
-- Finish the nine bounce-animation accessibility findings and reduced-motion review.
 - Complete olsapp security review beyond normalized route/CGI dispatch (covered by
   test-olsapp-security.py), including application filesystem operations.
 - Test MongoDB release-series upgrades explicitly; never change an existing release series automatically.
