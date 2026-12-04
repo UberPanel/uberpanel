@@ -5,6 +5,9 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Fixed
+- Restore the upgrade-hook ledger on rollback so later upgrades reapply required system/application migrations, including backups made by older updaters.
+
 ## [0.1.0-alpha.2] - 2026-12-04
 
 ### Added

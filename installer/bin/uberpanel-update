@@ -350,7 +350,7 @@ def backup(pdir, version):
 
 def system_files(root):
     """Absolute paths install_system_files() will overwrite."""
-    paths = ["/usr/local/sbin/uberpanel-update", SIGNERS]
+    paths = ["/usr/local/sbin/uberpanel-update", SIGNERS, os.path.join(STATE, "upgrade.d.done")]
     unit_dir = os.path.join(root, "installer/systemd")
     if os.path.isdir(unit_dir):
         paths += [os.path.join("/etc/systemd/system", u) for u in sorted(os.listdir(unit_dir))

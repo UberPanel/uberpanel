@@ -10,6 +10,30 @@ print(max(files, key=lambda p: (p.stat().st_mtime_ns, p.name)) if files else '')
 PY
 )"
 [[ -n "$backup" ]] || exit 0
+# Legacy updaters did not back up the hook ledger. Keep rollback/re-upgrade safe.
+python3 - "$backup" <<'PYCODE'
+import json, os, shutil, sys, tempfile
+from pathlib import Path
+saved = Path(sys.argv[1] + '.sys')
+saved.mkdir(mode=0o700, exist_ok=True)
+manifest = saved / 'manifest.json'
+entries = json.loads(manifest.read_text()) if manifest.exists() else {}
+ledger = '/var/lib/uberpanel/upgrade.d.done'
+if ledger not in entries:
+    if Path(ledger).is_file():
+        shutil.copy2(ledger, saved / 'hook-ledger')
+        entries[ledger] = 'hook-ledger'
+    else:
+        entries[ledger] = None
+    descriptor, temporary = tempfile.mkstemp(dir=saved)
+    try:
+        with os.fdopen(descriptor, 'w') as stream:
+            json.dump(entries, stream)
+        os.replace(temporary, manifest)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+PYCODE
 stage="$(mktemp -d "$PANEL_DIR/.webapp-recovery.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 python3 - "$backup" > "$stage/roots" <<'PY'
