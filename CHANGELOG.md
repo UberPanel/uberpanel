@@ -5,9 +5,6 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
-### Security
-- Disable unpinned optional WordPress plugin/theme downloads before database/network access; remove remote catalogue previews and explain the restriction.
-
 ## [0.1.0-alpha.2] - 2026-12-04
 
 ### Added
@@ -94,6 +91,7 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - RainLoop webmail (Roundcube only).
 
 ### Security
+- Disable unpinned optional WordPress plugin/theme downloads before database/network access; remove remote catalogue previews and explain the restriction.
 - Disable legacy app installs without a pinned official archive and SHA256 checksum,
   before database creation or network downloads; explain the restriction in the UI.
 
