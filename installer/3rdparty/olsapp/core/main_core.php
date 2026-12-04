@@ -1,5 +1,7 @@
 <?php
 class main_core{
+// Legacy records use this compatibility value; filesystem isolation protects credentials.
+private $secret_key = "";
 
 public function downloadFileCurl(string $url, string $savePath): bool {
     $fp = fopen($savePath, 'w+');
@@ -212,7 +214,7 @@ public function installComposerDependencies($rules, $targetFolder, $name): array
     }
     foreach ($commands as $command) {
         $log = tmpfile();
-        $process = proc_open(array_merge(['/usr/sbin/runuser', '-u', $user['name'], '--'], $command),
+        $process = proc_open($command,
             [0 => ['file', '/dev/null', 'r'], 1 => $log, 2 => $log], $pipes, $targetFolder,
             ['PATH' => '/usr/bin:/bin', 'HOME' => $user['homedir'], 'LANG' => 'C.UTF-8',
              'COMPOSER_HOME' => $user['homedir'] . '/.cache/uberpanel-composer', 'COMPOSER_CACHE_DIR' => '/dev/null']);
@@ -1987,29 +1989,8 @@ if (realpath($srcPath) === realpath($destination)) {
 
 
 public function set_ownership_with_self($folder, $user, $group = null) {
-    if (!file_exists($folder)) {
-        return false;
-    }
-
-    if ($group === null) {
-        $group = $user;
-    }
-
-    // Change ownership of the folder itself
-    @chown($folder, $user);
-    @chgrp($folder, $group);
-
-    if (is_dir($folder)) {
-        $items = scandir($folder);
-        foreach ($items as $item) {
-            if ($item === '.' || $item === '..') continue;
-
-            $fullPath = $folder . '/' . $item;
-            $this->set_ownership_with_self($fullPath, $user, $group);
-        }
-    }
-
-    return true;
+    // Creation/extraction already uses the account UID. Never follow symlinks to chown.
+    return file_exists($folder);
 }
 
 

@@ -2,6 +2,44 @@
 <html lang="en">
  
 <head>
+<meta name="olsapp-csrf" content="<?php echo htmlspecialchars($_SESSION['csrf'], ENT_QUOTES); ?>">
+<script>
+(() => {
+    const token = document.querySelector('meta[name="olsapp-csrf"]').content;
+    const open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function(method, url, ...rest) {
+        this.olsappLocal = new URL(url, location.href).origin === location.origin;
+        return open.call(this, method, url, ...rest);
+    };
+    XMLHttpRequest.prototype.send = function(body) {
+        if (this.olsappLocal) this.setRequestHeader('X-OLSAPP-CSRF', token);
+        return send.call(this, body);
+    };
+    const fetch = window.fetch;
+    window.fetch = function(input, options = {}) {
+        const url = input instanceof Request ? input.url : input;
+        if (new URL(url, location.href).origin === location.origin) {
+            const headers = new Headers(input instanceof Request ? input.headers : options.headers);
+            headers.set('X-OLSAPP-CSRF', token); options = {...options, headers};
+        }
+        return fetch.call(this, input, options);
+    };
+    document.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        const url = new URL(link.href, location.href);
+        if (url.origin === location.origin && ['backup_bg','restore_bg','clone_bg','staging_bg','live_bg','download'].includes(url.searchParams.get('view'))) {
+            url.searchParams.set('olsapp_csrf', token); link.href = url;
+        }
+    });
+    document.addEventListener('submit', event => {
+        const form = event.target;
+        if (new URL(form.action, location.href).origin !== location.origin) return;
+        const field = document.createElement('input');
+        field.type = 'hidden'; field.name = 'olsapp_csrf'; field.value = token; form.append(field);
+    }, true);
+})();
+</script>
     <!-- Required meta tags -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">

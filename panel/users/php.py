@@ -33,7 +33,7 @@ def confined_3rdparty_path(php_file):
     return candidate, relative.as_posix()
 
 
-def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root'):
+def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root', extra_env=None):
     public_folder = '3rdparty'
     raw_file = unquote(str(php_file or '')).split('?', 1)[0]
     # Validate before redirecting or reading plugin configuration.
@@ -111,14 +111,16 @@ def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root'):
 
     for header, value in request.META.items():
         if header.startswith("HTTP_"):
-            php_header_name = header[5:].replace("_", "-").upper()
-            env[f"HTTP_{php_header_name}"] = value
+            env[header] = value
         elif header in ["SERVER_PORT"]:
             env[header] = str(value)
 
     if request.COOKIES:
         cookie_string = "; ".join([f"{k}={v}" for k, v in request.COOKIES.items()])
         env["HTTP_COOKIE"] = cookie_string
+
+    if extra_env:
+        env.update(extra_env)
 
     try:
         process = subprocess.Popen(
@@ -130,6 +132,13 @@ def php_server(request, php_file, PHP_USER='root', PHP_GROUP='root'):
             cwd=os.path.dirname(php_script_path)
         )
         stdout, stderr = process.communicate(input=request.body)
+
+        if stderr and extra_env and 'UBERPANEL_OLSAPP_API' in extra_env:
+            # Keep application diagnostics private; stderr otherwise disappears on CGI success.
+            log_path = Path(settings.BASE_DIR) / 'etc' / 'olsapp-errors.log'
+            fd = os.open(log_path, os.O_CREAT | os.O_APPEND | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, 'ab') as log:
+                log.write(stderr + b'\n')
 
         if process.returncode != 0:
             with open("/tmp/php_cgi_error.log", "a") as f:

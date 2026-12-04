@@ -343,21 +343,11 @@ install_webapps() {
     [[ -f "$cf" ]] && cp "$cf" "$PANEL_DIR/plugin/$app.conf"
     [[ -f "$PANEL_DIR/3rdparty/$app/plugin_icon.png" ]] && install -D -m 0644 "$PANEL_DIR/3rdparty/$app/plugin_icon.png" "$PANEL_DIR/media/icon/$app.png"
   done
-  cat > "$PANEL_DIR/plugin/olsapp.conf" <<'EOF'
-name=Olsapp
-service=both
-url=/3rdparty/olsapp/index.php
-header[HTTP_AUTOLOGINUSER]=%dbusername%
-header[HTTP_AUTOLOGINPASS]=%dbuserpass%
-user=root
-group=root
-features=olsapp
-icon=/media/icon/olsapp.png
-sorder=99
-display_hide = true
-EOF
+  install -m 0644 "$INST/3rdparty/olsapp.conf" "$PANEL_DIR/plugin/olsapp.conf"
   chown -R www-data:www-data "$PANEL_DIR/3rdparty" "$PANEL_DIR/plugin" "$PANEL_DIR/media"
-  chown -R olspanel:olspanel "$PANEL_DIR/3rdparty/olsapp"
+  chown -R root:root "$PANEL_DIR/3rdparty/olsapp"
+  chmod -R go-w "$PANEL_DIR/3rdparty/olsapp"
+  install -d -m 0711 /var/lib/uberpanel/olsapp-sessions
   rm -rf "$tmp"
 }
 

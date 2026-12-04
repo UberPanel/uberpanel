@@ -31,6 +31,7 @@ assert re.fullmatch('[a-z][a-z0-9]{0,7}',args.prefix)
 r=session.get(base+'/olsapp_view/')
 assert r.status_code==200, r.status_code
 assert 'Dashboard' in r.text, 'Application dashboard did not render'
+session.headers['X-OLSAPP-CSRF'] = re.search(r'name="olsapp-csrf" content="([^"]+)', r.text)[1]
 print('PASS application installer opens through panel authentication')
 policy=session.get(base+'/3rdparty/olsapp/index.php?view=overview&app=joomla')
 assert policy.status_code==200

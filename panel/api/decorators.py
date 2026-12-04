@@ -50,6 +50,13 @@ def get_api_status():
 def api_login_required(view_func):
     @wraps(view_func)
     def _wrapped_view(request, *args, **kwargs):
+        if 'HTTP_X_UBERPANEL_OLSAPP' in request.META:
+            from users.olsapp_security import api_account
+            user = api_account(request, view_func.__name__)
+            if view_func.__name__ == 'home':
+                return JsonResponse({'user_id': user.pk, 'full_name': user.get_full_name(), 'email': user.email})
+            return view_func(request, *args, **kwargs)
+
         if get_api_status() != 1:
             return JsonResponse({'error': 'API is currently disabled'}, status=200)
 

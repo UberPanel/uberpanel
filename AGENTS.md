@@ -102,7 +102,9 @@ Never delete a tag that servers may have installed.
   site/database, mailbox and SSO fixtures; checks services, PHP HTTP/HTTPS, DNS,
   mailbox delivery/IMAP, panel login, both application SSO flows and updater/telemetry
   commands. Require the final summary to report **0 failed**. Do not run on production.
-- After smoke fixtures exist, use the panel venv Python to run `scripts/test-sso.py`
+- After smoke fixtures exist, run `scripts/test-olsapp-security.py` with the panel venv
+  Python to check handoff/CSRF/account/loopback isolation and private metadata. Also run
+  `scripts/test-sso.py`
   (single-use/concurrent/replay/expiry/loopback checks) and `scripts/test-apps.py`
   (WordPress/Laravel installation through authenticated panel HTTP requests).
 - For migration 0006, run `scripts/test-sso-schema.py --seed-legacy` **before** migration,
@@ -134,8 +136,6 @@ modules plus phpPgAdmin/phpMyMongo zips. PHP extensions come from Debian package
 MongoDB's official apt repo.
 
 ## Open backlog (keep this list current)
-- Replace olsapp's remaining API-credential query parameter with a single-use handoff;
-  review its root PHP execution and account/API authorization boundaries.
 - Enable the disabled legacy application installers only after pinning/checksumming
   their official sources (beyond WordPress, Laravel,
   Silverstripe and phpBB), including the disabled optional plugin/theme downloads.

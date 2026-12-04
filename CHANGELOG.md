@@ -5,6 +5,14 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 
 ## [Unreleased]
 
+### Security
+- Replace olsapp's browser API credentials with a session-bound, single-use handoff;
+  execute PHP as the hosting account against immutable root-owned installer code.
+- Authorize only scoped loopback installer API operations with request-lifetime
+  capabilities; validate database identifiers without enabling the public API.
+- Protect olsapp actions with CSRF tokens, isolate PHP sessions, restrict direct access
+  to installer internals, and repair world-readable saved application credentials.
+
 ## [0.1.0-alpha.2] - 2026-12-04
 
 ### Added

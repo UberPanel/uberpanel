@@ -2454,99 +2454,37 @@ def softaculous_view(request):
     softaculous_url = f"/softaculous/enduser/index.php?ols_session={encrypted_json}"
     return redirect(softaculous_url)
         
+def _olsapp_launch(request, view_name=None, app=None):
+    from .olsapp_security import account, binding
+    from urllib.parse import urlencode
+    account(request)
+    if not os.path.isfile(os.path.join(settings.BASE_DIR, '3rdparty', 'olsapp', 'index.php')):
+        return render(request, "users/olsapp.html", {"message": "The application installer is unavailable."})
+    from .app_sso import issue
+    ticket = issue('olsapp', request.user.username, binding(request))
+    params = {'sso_token': ticket}
+    if view_name:
+        params['view'] = view_name
+    if app:
+        params['app'] = app
+    response = redirect('/3rdparty/olsapp/index.php?' + urlencode(params))
+    response['Cache-Control'] = 'no-store'
+    response['Referrer-Policy'] = 'no-referrer'
+    return response
+
+
 @login_required
 @admincheck
 def olsapp_view(request):
-    user_home = os.path.join('/home', request.user.username)
-    olsapp_path = os.path.join(user_home, '.olsapp')
-    full_url = request.build_absolute_uri('/')
-    current_port = request.META.get('SERVER_PORT')
-    parsed_url = urlparse(full_url)
-    scheme = parsed_url.scheme
-    hostname = parsed_url.hostname
-    sport = f"{scheme}://{hostname}:{current_port}"
-
-    # Create session token
-    u_password = encode(get_auto_login_password(request.user.username)) 
-    json_data = {"user": request.user.username, "api": u_password, "port": sport}
-    encrypted_json = encode_json_to_base64(json_data)
-
-     
-
-    if is_standalone():
-        alt_path = os.path.join(settings.BASE_DIR, "3rdparty", "olsapp")
-    else: 
-        alt_path = os.path.join(str(settings.BASE_DIR).rsplit(os.sep, 1)[0], "olsapp")
-        
-    if not os.path.isdir(alt_path):
-        return render(request, "users/olsapp.html", {
-            "message": "olsapp is not installed in expected directory."
-        })
-        
-    if not os.path.isdir(olsapp_path):
-        ensure_group_exists_and_create_user('olspanel', ['nobody', request.user.username], 'olspanel')
-        ensure_group_exists_and_create_user('olspanel', ['nogroup','www-data'], 'olspanel')
-        
-       
-    
-    add_user_and_set_folder_permissions(request.user.username, user_home, olsapp_path)
-        
-    set_api_status_u("api_status", 1)
-    if is_standalone():
-        olsapp_url = f"/3rdparty/olsapp/index.php?ols_session={encrypted_json}"
-    else:    
-        olsapp_url = f"/olsapp/index.php?ols_session={encrypted_json}"
-    return redirect(olsapp_url)
+    return _olsapp_launch(request)
 
 
 @login_required
 @admincheck
-def olsapp_more_view(request,view_name,id=None):
-    user_home = os.path.join('/home', request.user.username)
-    olsapp_path = os.path.join(user_home, '.olsapp')
-    full_url = request.build_absolute_uri('/')
-    current_port = request.META.get('SERVER_PORT')
-    parsed_url = urlparse(full_url)
-    scheme = parsed_url.scheme
-    hostname = parsed_url.hostname
-    sport = f"{scheme}://{hostname}:{current_port}"
+def olsapp_more_view(request, view_name, id=None):
+    return _olsapp_launch(request, view_name, id)
 
-    # Create session token
-    u_password = encode(get_auto_login_password(request.user.username)) 
-    json_data = {"user": request.user.username, "api": u_password, "port": sport}
-    encrypted_json = encode_json_to_base64(json_data)
 
-     
-
-    if is_standalone():
-        alt_path = os.path.join(settings.BASE_DIR, "3rdparty", "olsapp")
-    else: 
-        alt_path = os.path.join(str(settings.BASE_DIR).rsplit(os.sep, 1)[0], "olsapp")
-        
-    if not os.path.isdir(alt_path):
-        return render(request, "users/olsapp.html", {
-            "message": "olsapp is not installed in expected directory."
-        })
-        
-    if not os.path.isdir(olsapp_path):
-        ensure_group_exists_and_create_user('olspanel', ['nobody', request.user.username], 'olspanel')
-        ensure_group_exists_and_create_user('olspanel', ['nogroup','www-data'], 'olspanel')
-        
-       
-    
-    add_user_and_set_folder_permissions(request.user.username, user_home, olsapp_path)
-        
-    set_api_status_u("api_status", 1)
-    if is_standalone():
-        olsapp_url = f"/3rdparty/olsapp/index.php?ols_session={encrypted_json}&view={view_name}"
-    else:
-        olsapp_url = f"/olsapp/index.php?ols_session={encrypted_json}&view={view_name}"
-    
-    if id:
-        olsapp_url += f"&app={id}"
-        
-    return redirect(olsapp_url)   
-        
 @login_required
 @admincheck
 def webmail(request):
@@ -3093,6 +3031,18 @@ def web_server(request, php_file):
             parts = php_path.split('/')
             if parts and parts[0]:
                 plugin_name = parts[0]
+
+        if plugin_name == 'olsapp':
+            from .olsapp_security import execution
+            from .php import confined_3rdparty_path
+            candidate, relative = confined_3rdparty_path(php_file)
+            asset = relative.startswith('olsapp/assets/') and candidate.suffix.lower() in {
+                '.css', '.js', '.map', '.svg', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.woff', '.woff2', '.ttf'}
+            if relative != 'olsapp/index.php' and not asset:
+                raise Http404()
+            with execution(request) as (entry, environment):
+                return php_server(request, php_file, PHP_USER=entry.pw_name,
+                                  PHP_GROUP=entry.pw_name, extra_env=environment)
 
         if plugin_name:
             headers = get_plugin_headers(plugin_name)

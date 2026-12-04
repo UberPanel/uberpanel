@@ -18,153 +18,84 @@ class softpanel{
 	var $theme = array();
 	var $env;
 	
-	function __construct(){
-	
-		global $cpanel;
-		$currentPath = $_SERVER['REQUEST_URI']; // The part of the URL after the domain
-
-// Check if the path contains 'softaculous/index.php'
-// Normalize the URL path by removing redundant slashes
-$currentPath = preg_replace('#/+#', '/', $_SERVER['REQUEST_URI']);
-
-if (strpos($currentPath, 'softaculous/index.php') !== false) {
-    // Redirect to the root
-    //header("Location: /softaculous/enduser/index.php");
-   // exit;
-}
-
-
-
- if (!empty($_GET['ols_session'])) {
-        $decrypted_data = $this->decode_base64_to_json($_GET['ols_session']);
-
-        $this->api_key = $decrypted_data['api'];
-        $this->username = $decrypted_data['user'];
-
-        $parms = ['v' => 1];
-        $results = $this->auth_me("", $parms);
-        if (!empty($results['user_id'])) {
-            // Set cookies that expire in 1 day (adjust as needed)
-            setcookie("userid", $results['user_id'], time() + 86400, "/");
-            setcookie("full_name", $results['full_name'], time() + 86400, "/");
-            setcookie("email", $results['email'], time() + 86400, "/");
-            setcookie("api", $decrypted_data['api'], time() + 86400, "/");
-            setcookie("username", $decrypted_data['user'], time() + 86400, "/");
-
-            // Store them in $_COOKIE right away for current request
-            $_COOKIE['userid'] = $results['user_id'];
-            $_COOKIE['full_name'] = $results['full_name'];
-            $_COOKIE['email'] = $results['email'];
-            $_COOKIE['api'] = $decrypted_data['api'];
-            $_COOKIE['username'] = $decrypted_data['user'];
+    function __construct() {
+        $username = $_SERVER['PANEL_USERNAME'] ?? '';
+        $binding = getenv('UBERPANEL_OLSAPP_BINDING');
+        $sessions = getenv('UBERPANEL_OLSAPP_SESSIONS');
+        if (!$binding || !$sessions || !$username || $username === 'root') {
+            http_response_code(403); exit('A hosting account is required.');
         }
+        if (isset($_GET['ols_session'])) {
+            http_response_code(403); exit('Legacy credential handoffs are disabled. Reopen the installer from the panel.');
+        }
+        session_name('UBERPANEL_OLSAPP');
+        session_save_path($sessions);
+        ini_set('session.use_strict_mode', '1');
+        session_set_cookie_params(['lifetime'=>0, 'path'=>'/3rdparty/olsapp/',
+            'secure'=>true, 'httponly'=>true, 'samesite'=>'Strict']);
+        session_start();
+        // Remove the former plaintext API/identity browser cookies.
+        foreach (['api', 'username', 'userid', 'full_name', 'email'] as $name) {
+            if (isset($_COOKIE[$name])) setcookie($name, '', ['expires'=>1, 'path'=>'/',
+                'secure'=>true, 'httponly'=>true, 'samesite'=>'Strict']);
+        }
+        if (isset($_GET['sso_token'])) {
+            require_once dirname(__DIR__, 2) . '/sso_client.php';
+            $identity = uberpanel_redeem_sso($_GET['sso_token'], 'olsapp');
+            if (!$identity || $identity['username'] !== $username ||
+                !hash_equals($binding, $identity['password'])) {
+                http_response_code(403); exit('Invalid or expired installer handoff.');
+            }
+            session_regenerate_id(true);
+            $_SESSION = ['username'=>$username, 'binding'=>$binding, 'expires'=>time()+3600,
+                         'csrf'=>bin2hex(random_bytes(32))];
+            $query = $_GET; unset($query['sso_token']);
+            header('Cache-Control: no-store'); header('Referrer-Policy: no-referrer');
+            header('Location: /3rdparty/olsapp/index.php' . ($query ? '?'.http_build_query($query) : ''));
+            exit;
+        }
+        if (($_SESSION['username'] ?? '') !== $username ||
+            !hash_equals($binding, $_SESSION['binding'] ?? '') ||
+            ($_SESSION['expires'] ?? 0) <= time()) {
+            $_SESSION = []; session_destroy();
+            http_response_code(403); exit('Reopen the application installer from the panel.');
+        }
+        $mutation = in_array($_GET['view'] ?? '', ['backup_bg','restore_bg','clone_bg','staging_bg','live_bg','download'], true);
+        if (($_SERVER['REQUEST_METHOD'] === 'POST' || $mutation) &&
+            !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_OLSAPP_CSRF'] ?? $_POST['olsapp_csrf'] ?? $_GET['olsapp_csrf'] ?? '')) {
+            http_response_code(403); exit('Invalid installer request token. Reload the page.');
+        }
+        session_write_close(); // Background actions must not block other requests.
+        $this->username = $username;
+        $results = $this->auth_me('', ['v'=>1]);
+        if (empty($results['user_id'])) {
+            http_response_code(403); exit('Installer account authorization failed.');
+        }
+        $this->userid = $results['user_id'];
+        $this->full_name = $results['full_name'];
+        $this->email = $results['email'];
+        $this->theme = ['softimages'=>'softimages', 'url'=>'themes', 'admin_url'=>'enduser/themes',
+                        'logout'=>'/logout/', 'panel_url'=>'/'];
+        $this->env = '';
+        $this->loaded = 1;
     }
 
-  if (php_sapi_name() != 'cli') {
-    if (empty($_COOKIE['userid'])) {
-        header("Location: /");
-        exit;
-    }
-}
-
-    // Assign values from cookies
-    $this->userid = $_COOKIE['userid'];
-    $this->username = $_COOKIE['username'];
-    $this->full_name = $_COOKIE['full_name'];
-    $this->email = $_COOKIE['email'];
-    $this->api_key = $_COOKIE['api'];
-
-        // Read the password from the file (make sure the file is readable only by the panel)
-        
-		$this->theme['softimages'] = 'softimages';// Relative to the accessed URL
-		$this->theme['url'] = 'themes';// Relative to the accessed URL
-		$this->theme['admin_url'] = 'enduser/themes';// Relative to the accessed URL
-		$this->theme['logout'] = '/logout/'; // Relative to the accessed URL
-		$this->theme['panel_url'] = '/'; // Relative to the accessed URL
-		
-		// Are you a Dedicated or Virtual Server
-		$this->env = '';
-		
-		if(defined('SOFTADMIN')) return true;
-
-		//Load the Raw Data
-		//$this->rawdata = $this->rawdata();
-		
-		//Load the Data
-		//$this->user = $this->userdata();
-		//$this->domainroots = $this->domainroots();
-		//$this->spaceremain = $this->spaceremain();
-		
-		//In Cpanel we are using this since further calls need to be accessed again
-		$this->loaded = 1;
-	
-	}
-	
-private function decode_base64_to_json($base64_data) {
-    // Decode the Base64 string
-    $json_data = base64_decode($base64_data);
-
-    // Convert the JSON string back to an array
-    $data = json_decode($json_data, true);
-
-    if ($data === null) {
-        die("Invalid JSON data.");
+    private function auth_me($type, $parms) {
+        $port = trim(file_get_contents('/etc/olspanel/port'));
+        if (!ctype_digit($port)) return [];
+        $curl = curl_init('https://127.0.0.1:'.$port.'/api/'.$type);
+        curl_setopt_array($curl, [CURLOPT_POST=>true,
+            CURLOPT_POSTFIELDS=>http_build_query($parms), CURLOPT_RETURNTRANSFER=>true,
+            CURLOPT_CONNECTTIMEOUT=>3, CURLOPT_TIMEOUT=>30, CURLOPT_FOLLOWLOCATION=>false,
+            CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS, CURLOPT_PROXY=>'',
+            CURLOPT_CAINFO=>'/etc/olspanel/cert.pem', CURLOPT_SSL_VERIFYPEER=>true,
+            CURLOPT_SSL_VERIFYHOST=>0,
+            CURLOPT_HTTPHEADER=>['X-Uberpanel-Olsapp: '.getenv('UBERPANEL_OLSAPP_API')]]);
+        $body = curl_exec($curl); $status = curl_getinfo($curl, CURLINFO_HTTP_CODE); curl_close($curl);
+        $data = $status === 200 && is_string($body) ? json_decode($body, true) : null;
+        return is_array($data) ? $data : [];
     }
 
-    return $data;
-}
-	
-private function auth_me($type, $parms) {
-    // Determine protocol and host
-    $host = $_SERVER['HTTP_HOST']; // Gets current domain or IP
-  
-    // Construct full API URL
-  $url = 'https://'. $host.'/api/' . $type;
-
-    // Initialize cURL
-    $curl = curl_init();
-
-    // Set cURL options
-    curl_setopt_array($curl, array(
-        CURLOPT_URL => $url,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_ENCODING => '',
-        CURLOPT_MAXREDIRS => 10,
-        CURLOPT_TIMEOUT => 30,  // Set a timeout for better control
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-        CURLOPT_CUSTOMREQUEST => 'POST',
-        
-        // Send parameters as POST fields (use http_build_query for proper encoding)
-        CURLOPT_POSTFIELDS => http_build_query($parms),
-
-        // Send username and API key in headers
-        CURLOPT_HTTPHEADER => array(
-            'username: ' . $this->username,
-            'apikey: ' . $this->api_key,
-        ),
-
-        // Disable SSL verification (for development only, ideally turn it on in production)
-        CURLOPT_SSL_VERIFYPEER => false,
-        CURLOPT_SSL_VERIFYHOST => false,
-    ));
-
-    // Execute cURL and capture the response
-   $response = curl_exec($curl);
-
-   curl_close($curl);
-
-   
-    // Decode the JSON response
-    $data = json_decode($response, true);
-
-   
-
-    return $data;  // Return the decoded JSON data
-}
-
-	
-	
 	// A unique string to identify the server
 	function unique(){
 		return '';
@@ -321,16 +252,10 @@ function dbuserexists($dbuser){
 
 
 function set_permission($full_path){
-    $parms = ['full_path' => $full_path];
-    $response = $this->auth_me("fix_user_permission/", $parms);
-    
-    if (!empty($response['success']) && $response['success'] === true) {
-        return true;
-    }
-
-    return false;
+    // PHP already runs as the hosting account; no privileged recursive chown.
+    return true;
 }
-	
+
 	//This will create a Database
 function createdb($dbname, $dbuser, $dbpass, $type = 'mysql') {
     // Get the username prefix (optional, remove if not needed)
@@ -515,35 +440,7 @@ function addcron($min, $hour, $day, $month, $weekday, $command, $mail = '') {
 	// Lists the users details
 	// $starting is for usernames starting with these characters
 	// $limit if specified should return only that number of rows
-	function listusers($starting = '', $limit = 0) {
-    $baseDir = '/home/';
- 
-    $userArray = [];
-
-    // Step 1: Get the list of users from /home directory
-    $users = array_diff(scandir($baseDir), array('..', '.'));
-
-    $count = 0;
-    foreach ($users as $user) {
-        // Skip excluded directories (vmail, olspanel)
-        if (!is_dir($baseDir . $user) || in_array($user, ['vmail', 'olspanel'])) continue;
-
-        // Construct email (assuming username@domain.com format)
-        $email =$_COOKIE['email'];
-
-        // Add user info to the array
-        $userArray[$user]['softdir'] = $baseDir . $user;
-        $userArray[$user]['email'] = $email;
-
-        $count++;
-
-        // If limit is set, break once we reach the limit
-        if ($limit > 0 && $count >= $limit) break;
+    function listusers($starting = '', $limit = 0) {
+        return [$this->username => ['softdir'=>'/home/'.$this->username, 'email'=>$this->email]];
     }
-
-    return $userArray;
-}
-
-	
-	
 }
