@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="/media/vendor/fontawesome-6.7.2/css/v4-shims.min.css">
 	  
 
-    <link rel="stylesheet" crossorigin="" href="/media/css/filemanager.css?id=120056">
+    <link rel="stylesheet" crossorigin="" href="/media/css/filemanager.css?id=accessibility-1">
    <link rel="stylesheet" href="/media/notify/notification.css">
   </head>
   <body>
@@ -277,7 +277,7 @@
     <div id="loading-spinner"></div>
 </div>
 
-<div id="empty_data" style="display:none; text-align:center; padding:20px; color:#888; font-style:italic;">
+<div id="empty_data" style="display:none; text-align:center; padding:20px; color:#596477; font-style:italic;">
     <span>This folder is empty</span>
 </div>
 
@@ -319,7 +319,7 @@
             <button  id="aclose" class="close-btn">&times;</button>
         </div>
         <div class="popup-body">
-           <span id="cf-name" style="font-weight: normal; font-style: normal; color: red;"></span>
+           <span id="cf-name" style="font-weight: normal; font-style: normal; color: #b42318;"></span>
 		   <div id="selected-items-list" style="max-height: 150px; overflow-y: auto; margin-top: 10px; padding: 8px; border: 1px solid #ddd; background: #f9f9f9; font-size: 14px;">
     <!-- JS will insert selected item paths here -->
 </div>
@@ -386,7 +386,7 @@
 			<input type="hidden" id="apath"/>
 			
            <div class="popup-buttons" style="display: flex; justify-content: flex-end; margin-top: 12px;">
-    <button id="aaction" style="background-color: #4CAF50; color: white; padding: 8px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px;">
+    <button id="aaction" style="background-color: #2e7d32; color: white; padding: 8px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px;">
         type
     </button>
 </div>
@@ -461,11 +461,11 @@
             <span id="atitle" class="title-text">Settings</span>
             <button  onclick="return closePopupSettings();" class="close-btn">&times;</button>
         </div>
-       <div class="popup-body" style="padding: 24px; font-family: Arial, sans-serif; max-width: 500px; margin: auto;">
+       <div class="popup-body" style="padding: 24px; font-family: inherit; max-width: 500px; margin: auto;">
 
     <!-- Section Header -->
     <div style="margin-bottom: 16px; text-align: left;">
-        <span style="color: red; font-size: 14px; font-weight: 500; border-bottom: 2px dotted red; padding-bottom: 4px;">
+        <span style="color: #b42318; font-size: 14px; font-weight: 500; border-bottom: 2px dotted #b42318; padding-bottom: 4px;">
             File Settings
         </span>
     </div>
@@ -475,13 +475,13 @@
     <label style="display: flex; align-items: center; cursor: pointer;">
         <input type="checkbox" name="hide_hiden_file" id="hidden" style="margin-right: 10px;" value="1"
           {% if my_settings.hide_hiden_file == 0 %}checked{% endif %} />
-        Show Hidden Files <span style="color: #888;">(dotfiles)</span>
+        Show Hidden Files <span style="color: #596477;">(dotfiles)</span>
     </label>
 </div>
 
 <!-- Folder Settings Header -->
 <div style="margin: 30px 0 16px; text-align: left;">
-    <span style="color: red; font-size: 14px; font-weight: 500; border-bottom: 2px dotted red; padding-bottom: 4px;">
+    <span style="color: #b42318; font-size: 14px; font-weight: 500; border-bottom: 2px dotted #b42318; padding-bottom: 4px;">
         Folder Settings
     </span>
 </div>
@@ -491,7 +491,7 @@
     <label style="display: flex; align-items: center; cursor: pointer;">
         <input type="checkbox" id="folder_size" name="hide_folder_size" style="margin-right: 10px;" value="1"
           {% if my_settings.hide_folder_size == 0 %}checked{% endif %} />
-        Show Folder Total Size <span style="color: #888;">(may be slow)</span>
+        Show Folder Total Size <span style="color: #596477;">(may be slow)</span>
     </label>
 </div>
 
@@ -499,7 +499,7 @@
     <!-- Save Button -->
     <div style="display: flex; justify-content: flex-end; margin-top: 30px;">
         <button onclick="return saveSettings();"  style="
-            background-color: #4CAF50;
+            background-color: #2e7d32;
             color: white;
             padding: 10px 20px;
             font-size: 16px;
@@ -523,7 +523,7 @@
 
 <style>
 #upload-button-url {
-    background-color: #4CAF50;
+    background-color: #2e7d32;
     color: white;
     padding: 8px 15px;
     border: none;
@@ -570,7 +570,7 @@
 }
 
 .input-cgroup input:focus {
-    border-color: #007bff;
+    border-color: #005fcc;
     box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.1);
 }
 
@@ -579,7 +579,7 @@
     top: 50%;
     left: 10px;
     transform: translateY(-50%);
-    color: #888;
+    color: #596477;
     pointer-events: none;
     font-size: 16px;
 }
@@ -612,7 +612,7 @@
 }
 
 .upload-tab.active {
-    background-color: #007bff;
+    background-color: #005fcc;
     color: #fff;
     font-weight: 500;
 }
@@ -633,13 +633,13 @@
 .progress-bar {
     height: 100%;
     width: 0%; /* Starts empty */
-    background: #4CAF50; /* Green by default for success */
+    background: #2e7d32; /* Green by default for success */
     border-radius: 3px;
     transition: width 0.4s ease; /* Smooth width transition */
 }
 
 .progress-bar.failed {
-    background: #f44336; /* Red for failure */
+    background: #b42318; /* Red for failure */
 }
 
 .progress-percentage {
@@ -647,7 +647,10 @@
     top: 2px;
     right: 5px;
     font-size: 12px;
-    color: #fff;
+    color: #344054;
+    background: #fff;
+    padding-inline: 4px;
+    border-radius: 2px;
 }
 @media (max-width: 768px) {
     .progress-container {

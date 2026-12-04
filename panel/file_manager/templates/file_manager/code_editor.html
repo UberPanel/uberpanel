@@ -21,6 +21,9 @@
 	<link rel="stylesheet" href="/media/editor/smart.css">
 	<link rel="stylesheet" href="/media/notify/notification.css">
    
+<style>.editor-save { color: #fff; background-color: #005fcc; border-color: #005fcc; }
+.editor-save:hover, .editor-save:focus { background-color: #004da6; border-color: #004da6; }
+button:focus-visible, input:focus-visible { outline: 2px solid #005fcc; outline-offset: 3px; }</style>
 </head>
 <body>
    <div id="maintbl" class="flex-container">
@@ -44,7 +47,7 @@
 			
            
 
-        <button type="submit" id="sform_submit" class="btn btn-primary btn-md" style="font-weight: bold"><img id="responseContainer" style="margin-right: 5px; display: none;" src="/media/loading.gif" width="30px" height="30px"/> Save Changes</button>
+        <button type="submit" id="sform_submit" class="btn editor-save btn-md" style="font-weight: bold"><img id="responseContainer" style="margin-right: 5px; display: none;" src="/media/loading.gif" width="30px" height="30px"/> Save Changes</button>
 		<input type="button" style="margin-left:10px;" onclick="closeTab();" class="btn btn-white btn-md" value="Close">
     </div>
 </div>

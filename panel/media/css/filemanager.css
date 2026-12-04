@@ -301,7 +301,7 @@ template {
     border-radius: 8px;
     box-shadow: 0 1px 10px rgba(0,0,0,.1),0 2px 15px rgba(0,0,0,.05);
     justify-content: space-between;
-    font-family: Lato,Helvetica,Roboto,Arial,sans-serif;
+    font-family: system-ui,-apple-system,"Segoe UI",sans-serif;
     max-width: 600px;
     min-width: 326px;
     pointer-events: auto;
@@ -325,7 +325,7 @@ template {
 }
 
 .Vue-Toastification__toast--success {
-    background-color: #4caf50;
+    background-color: #2e7d32;
     color: #fff
 }
 
@@ -1573,7 +1573,7 @@ body.rtl .shell-content {
 }
 
 body {
-    font-family: Roboto,sans-serif;
+    font-family: system-ui,sans-serif;
     background: var(--background);
     color: var(--textSecondary)
 }
@@ -3810,7 +3810,7 @@ html[dir=rtl] .breadcrumbs .chevron {
 
 .tusConditionalSettings input:disabled {
     background-color: #ddd;
-    color: #999;
+    color: #596477;
     cursor: not-allowed
 }
 
@@ -3888,7 +3888,7 @@ html[dir=rtl] .card.floating .card-content .file-list {
 }
 
 #srtoolbar ul li.disabled>a {
-    color: #999;
+    color: #596477;
     cursor: not-allowed
 }
 
@@ -4070,7 +4070,7 @@ html[dir=rtl] .card.floating .card-content .file-list {
 
 /* Button styling */
 .popup-buttons button {
-    background-color: #4CAF50;
+    background-color: #2e7d32;
     color: white;
     padding: 10px;
     border: none;
@@ -4116,7 +4116,7 @@ html[dir=rtl] .card.floating .card-content .file-list {
 }
 
 #create-button {
-    background-color: #4CAF50;
+    background-color: #2e7d32;
     color: white;
 }
 #cancel-upload-button {
@@ -4125,7 +4125,7 @@ html[dir=rtl] .card.floating .card-content .file-list {
 }
 
 #upload-button {
-    background-color: #4CAF50;
+    background-color: #2e7d32;
     color: white;
 }
 #upload-modal {
@@ -4160,7 +4160,7 @@ html[dir=rtl] .card.floating .card-content .file-list {
 #upload-modal #drop-zone {
     width: 100%;
     height: 150px;
-    border: 2px dashed #007bff;
+    border: 2px dashed #005fcc;
     border-radius: 4px;
     display: flex;
     align-items: center;
@@ -4220,11 +4220,11 @@ html[dir=rtl] .card.floating .card-content .file-list {
 .drop-zone p {
     margin: 0;
     font-size: 1em;
-    color: #888;
+    color: #596477;
 }
 
 #file-select-button {
-    background-color: #4CAF50;
+    background-color: #2e7d32;
     color: white;
     padding: 8px 15px;
     border: none;
@@ -4258,7 +4258,7 @@ html[dir=rtl] .card.floating .card-content .file-list {
 }
 
 #upload-button {
-    background-color: #4CAF50;
+    background-color: #2e7d32;
     color: white;
 }
 /* Basic styling for file preview container */
@@ -4351,7 +4351,7 @@ html[dir=rtl] .card.floating .card-content .file-list {
 /* Home icon styling */
 #imgHome {
     font-size: 18px;
-    color: #007bff; /* Adjust color as needed */
+    color: #005fcc; /* Adjust color as needed */
 }
 
 /* Input field styling */
@@ -4370,7 +4370,7 @@ html[dir=rtl] .card.floating .card-content .file-list {
 
 #btnGo {
     padding: 0.5em .3em;
-    background-color: #007bff;
+    background-color: #005fcc;
     color: white;
     border: none;
     border-radius: 4px;
@@ -4403,7 +4403,7 @@ html[dir=rtl] .card.floating .card-content .file-list {
     border: none;
     font-size: 24px;
     cursor: pointer;
-    color: #888;
+    color: #596477;
 }
 
 /* Close button hover effect */

@@ -13,6 +13,11 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
 - Protect olsapp actions with CSRF tokens, isolate PHP sessions, restrict direct access
   to installer internals, and repair world-readable saved application credentials.
 
+### Fixed
+- Improve muted and status-text contrast, editor/file-manager controls and progress
+  labels; use consistent system typography and readable sidebar/viewer labels.
+- Give sidebar branding breathing room and retain visible keyboard focus.
+
 ## [0.1.0-alpha.2] - 2026-12-04
 
 ### Added
