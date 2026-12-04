@@ -54,7 +54,7 @@ USER_AGENT = "uberpanel-update"
 
 # Paths inside the panel dir that hold server state and are never replaced.
 RUNTIME_EXCLUDES = [
-    "/etc/", "/media/", "/modules/", "/db.sqlite3", "/cert.pem", "/key.pem",
+    "/etc/", "/media/", "/modules/", "/3rdparty/", "/plugin/", "/db.sqlite3", "/cert.pem", "/key.pem",
 ]
 # Shipped files inside etc/ that are always refreshed from the release.
 ETC_SHIPPED = ["html/", "install_node_versions.sh", "restart_node_app.sh", "plugins.json"]

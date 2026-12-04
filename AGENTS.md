@@ -41,7 +41,7 @@ so every release you publish is installed on real servers. Treat releasing as pr
 | `CHANGELOG.md` | Human changelog — every user-visible change goes under `[Unreleased]` | |
 
 Runtime state on a server (never overwritten by updates): `<panel>/etc/` (except shipped files listed in
-`ETC_SHIPPED` in the updater), `<panel>/media/` uploads, `<panel>/modules/`, `/etc/olspanel/*`, `/etc/uberpanel/*`.
+`ETC_SHIPPED` in the updater), `<panel>/media/` uploads, `<panel>/modules/`, installed `<panel>/3rdparty/` applications and `<panel>/plugin/` configs, `/etc/olspanel/*`, `/etc/uberpanel/*`.
 
 ## Database changes
 The schema is **not** managed by Django migrations alone (upstream built it from SQL).
