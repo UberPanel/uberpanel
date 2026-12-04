@@ -1,3 +1,5 @@
+import hashlib
+from django.db.models import Q
 import subprocess
 import requests
 import os
@@ -1699,7 +1701,9 @@ def delete_old_local_backups(limit=100, backup_folder='/home/backup', schedule=N
         
 def validate_sso_token(token: str, user_id: int = None, expiry_minutes: int = 30) -> bool:
     
-    qs = SSOToken.objects.filter(token=token)
+    digest = hashlib.sha256(token.encode('utf-8')).hexdigest()
+    # Old code restored by rollback can still insert a raw token with NULL hash.
+    qs = SSOToken.objects.filter(Q(token_hash=digest) | Q(token_hash__isnull=True, token=token))
     if user_id is not None:
         qs = qs.filter(user_id=user_id)
 

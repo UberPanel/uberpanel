@@ -138,14 +138,19 @@ SQL_INSERT6="
 CREATE TABLE IF NOT EXISTS sso_tokens (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,                    -- Store WHMCS or app user ID
-    token VARCHAR(500) NOT NULL UNIQUE,       -- Secure token value
+    token VARCHAR(500) NOT NULL,
+    token_hash VARCHAR(64) NULL,
+    UNIQUE INDEX uniq_sso_token_hash (token_hash),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_user_id (user_id)
-);
- ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 "
 
 mysql -u "$DB_USER" "$DB_NAME" -e "$SQL_INSERT6" > /dev/null 2>&1
+
+# Existing installations gain the digest column before Django migration 0006
+# backfills it and replaces the oversized raw-token unique index.
+mysql -u "$DB_USER" "$DB_NAME" -e "ALTER TABLE sso_tokens ADD COLUMN IF NOT EXISTS token_hash VARCHAR(64) NULL;" >/dev/null 2>&1 || exit 1
 
 SQL_INSERT7="
 CREATE TABLE IF NOT EXISTS apps (

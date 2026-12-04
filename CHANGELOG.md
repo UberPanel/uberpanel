@@ -17,6 +17,9 @@ versioning: [SemVer](https://semver.org/). Upstream OLSPanel history is in git b
   services and scheduled jobs while retaining installed packages and scan data.
 
 ### Fixed
+- Remove mysql.W003 for external SSO tokens: index a unique SHA256 digest instead
+  of VARCHAR(500), preserve long existing tokens, and keep old-code writes usable
+  after rollback. Migration 0006 adopts the SQL-managed table safely and is resumable.
 - Replace olsapp's Laravel, Silverstripe, phpBB and WordPress mirror/latest archives
   with pinned official sources and SHA256 verification. Bundle Composer locks and
   run dependency installation as the hosting account. Missing recipes fail locally;

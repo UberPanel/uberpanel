@@ -1,3 +1,4 @@
+import hashlib
 # models.py
 from django.db import models
 from django.contrib.auth.models import User
@@ -236,14 +237,22 @@ class FilterBlockedIP(models.Model):
         
         
 class SSOToken(models.Model):
+    id = models.AutoField(primary_key=True)
     user_id = models.IntegerField()  # External/WHMCS user ID
-    token = models.CharField(max_length=500, unique=True)
+    token = models.CharField(max_length=500)
+    token_hash = models.CharField(max_length=64, unique=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        self.token_hash = hashlib.sha256(self.token.encode('utf-8')).hexdigest()
+        if kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = set(kwargs['update_fields']) | {'token_hash'}
+        super().save(*args, **kwargs)
 
     class Meta:
         db_table = 'sso_tokens'
         indexes = [
-            models.Index(fields=['user_id']),
+            models.Index(fields=['user_id'], name='idx_user_id'),
         ]                
         
         
